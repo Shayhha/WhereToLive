@@ -1,0 +1,63 @@
+# Data-Management-Project
+
+> Working name. Final project for the **Data Management** course (Fall 26-27).
+
+The project is a database application built on real-world public data. The focus is on **data cleaning and integration**, a **valid relational schema** (primary keys, foreign keys, constraints, normal forms), **indexes** and **meaningful SQL**. The UI is kept simple.
+
+**Status:** 🟡 choosing a project idea. Four candidates are listed below.
+
+## Candidate ideas (easiest → medium)
+
+The ranking considers how much **data cleaning** each needs, how complex the **schema** is, and roughly how long it takes to **build and finish** with AI coding agents (Claude).
+
+| Rank | Idea | Cleaning | Schema | Time* | Demo appeal |
+|---|---|---|---|---|---|
+| 1 | 🌍 **WhereToLive**: country quality-of-life | 🟢 Easy | 🟢 Easy (4 tables) | ~1–1.5 wk | Medium |
+| 2 | 🎮 **GameScope**: video game sales and ratings | 🟡 Easy–medium | 🟢 Easy (5 tables) | ~1.5–2 wk | High |
+| 3 | 🎵 **ChartTrack**: music charts and Spotify features | 🟡 Medium | 🟡 Easy–medium (5 tables) | ~2 wk | High |
+| 4 | ⚽ **ScoutDB**: football player scouting | 🔴 Medium (hardest) | 🟡 Easy–medium (5 tables) | ~2–2.5 wk | High |
+
+\* Rough estimate for two people working part-time with Claude. It covers cleaning, schema, app and report.
+
+### 1. 🌍 WhereToLive: country quality-of-life
+Compare countries on happiness, life expectancy, GDP and education over the years. Users can rank countries with custom weights and filter by region. **Data:** World Happiness Report, WHO Life Expectancy, World Bank indicators. **Main challenge:** mapping inconsistent country names ("Korea, Rep." vs "South Korea") to ISO codes, and filling missing values with KNN imputation, which is the lecture's own example. The fastest and safest option, though less exciting to demo.
+→ [Full details](project_ideas.md#idea-a-wheretolive-country-quality-of-life)
+
+### 2. 🎮 GameScope: video game sales and ratings
+Explore games by platform, genre, year and publisher. See best-sellers per region and compare critic scores with sales. **Data:** two VGChartz sales datasets and Metacritic scores (Kaggle). **Main challenge:** matching the same game across sources ("The Witcher 3: Wild Hunt" vs "Witcher 3"), standardising platform and publisher labels, and handling missing scores ("tbd"). Closest in structure to the lecturer's example project, and very intuitive to demo.
+→ [Full details](project_ideas.md#idea-b-gamescope-video-game-sales-and-ratings)
+
+### 3. 🎵 ChartTrack: music charts and Spotify features
+Look up a song or artist and see its Billboard Hot 100 history, Spotify audio features and Grammy record. Look at trends such as "are hits getting shorter?". **Data:** Billboard Hot 100 (about 330k weekly rows), Spotify tracks, Grammy Awards (Kaggle). **Main challenge:** cleaning titles ("Remastered 2009", "Radio Edit"), splitting "feat." artist credits into a many-to-many table, matching artist names ("Beyoncé" vs "Beyonce"), and handling duplicate Spotify versions.
+→ [Full details](project_ideas.md#idea-c-charttrack-music-charts-and-spotify-features)
+
+### 4. ⚽ ScoutDB: football player scouting
+Search players by position, age, value and rating, and find "undervalued" players (high EA FC rating, low market value). **Data:** Transfermarkt (Kaggle, updated weekly) and EA Sports FC 25 ratings. **Main challenge:** matching players across sources ("K. Mbappé" vs "Kylian Mbappé Lottin"), club name variants and conflicting values between sources. The most impressive demo, but the hardest matching.
+→ [Full details](project_ideas.md#idea-d-scoutdb-football-player-scouting)
+
+## What's in `project_ideas.md`
+
+For each idea:
+- concept and app features
+- datasets, with Kaggle names and links
+- ER outline and full SQL DDL (primary keys, foreign keys, `CHECK` and `UNIQUE` constraints)
+- design reasoning tied to functional dependencies and normal forms
+- detailed cleaning challenges, mapped to lecture topics
+- proposed indexes
+- sample queries
+- risks
+
+It also has a summary of the course requirements and a side-by-side comparison table.
+
+## Planned tech stack (tentative)
+
+PostgreSQL · Python (`pandas`, `rapidfuzz`, `unidecode`) for cleaning and loading the data · Streamlit or Flask for a thin app.
+
+## Next steps
+
+- [ ] Pick an idea
+- [ ] Download the datasets and check licenses and column names
+- [ ] Draft the ER diagram and `schema.sql`
+- [ ] Build the cleaning and matching pipeline
+- [ ] Load the data, add indexes, write queries
+- [ ] Build the app and write the report (up to 5 pages)
