@@ -4,7 +4,11 @@
 
 The project is a database application built on real-world public data. The focus is on **data cleaning and integration**, a **valid relational schema** (primary keys, foreign keys, constraints, normal forms), **indexes** and **meaningful SQL**. The UI is kept simple.
 
-**Status:** 🟡 choosing a project idea. Four candidates are listed below.
+**Status:** we chose 🌍 **WhereToLive**, a country quality-of-life application. The datasets are chosen and the design is ready for review. The download script works; the rest is not built yet.
+
+- [docs/design.md](docs/design.md): **start here.** What each table means, the parts to build, and how we satisfy the requirements
+- [docs/spec.md](docs/spec.md): datasets, every cleaning decision with its evidence, SQL schema and ranking formula
+- [docs/report.md](docs/report.md): the course report, updated after each step
 
 ## Candidate ideas (easiest → medium)
 
@@ -49,15 +53,21 @@ For each idea:
 
 It also has a summary of the course requirements and a side-by-side comparison table.
 
-## Planned tech stack (tentative)
+## Get the data
 
-PostgreSQL · Python (`pandas`, `rapidfuzz`, `unidecode`) for cleaning and loading the data · Streamlit or Flask for a thin app.
+```
+python etl/download.py
+```
+
+This fetches all datasets into `data/raw/` (about 20 MB). It needs Python 3 and no Kaggle account.
+
+## Tech stack
+
+PostgreSQL 18 · Python (pandas) for cleaning · FastAPI backend with handwritten SQL · React and TypeScript frontend.
 
 ## Next steps
 
-- [ ] Pick an idea
-- [ ] Download the datasets and check licenses and column names
-- [ ] Draft the ER diagram and `schema.sql`
-- [ ] Build the cleaning and matching pipeline
-- [ ] Load the data, add indexes, write queries
-- [ ] Build the app and write the report (up to 5 pages)
+- [x] Pick an idea
+- [x] Choose the datasets and measure their problems
+- [ ] Both team members review the design
+- [ ] Follow the [work order](docs/spec.md#10-work-order)

@@ -76,7 +76,7 @@ docs/              # ER diagram, report drafts, matching report
 
 **Tip:** record every cleaning decision with counts, e.g. "412 titles matched exactly, 1,203 matched fuzzily (score ≥ 90), 57 resolved by hand, 300 left unmatched." That table goes straight into the report's challenges section and answers the lecturer's likely questions at the evaluation meeting.
 
-> ⚠️ The Kaggle slugs below were confirmed to exist (Dec 2026). Check each one's **license, current row count and column names** on Kaggle before you commit to it.
+> ⚠️ We chose **WhereToLive**. Its datasets were downloaded and checked, and [docs/spec.md](docs/spec.md) replaces the Idea A section below. Dataset names and sizes for the other ideas were **not** all verified.
 
 ---
 
