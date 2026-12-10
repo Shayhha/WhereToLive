@@ -7,7 +7,7 @@ The numbers here come from a throwaway trial run on the downloaded files. The re
 
 ## 1. What we are building
 
-A web application for comparing countries by quality of life. The user decides what matters to them, and the system ranks countries on real data from several public sources. It also shows how the data was cleaned.
+A web application that helps a user decide where to live. The user decides what matters to them, and the system ranks countries on real data from several public sources. It also covers monthly climate and the cost of living in almost 5,000 cities.
 
 **Goals**
 - Integrate several real sources into one well-designed relational database.
@@ -32,16 +32,18 @@ A web application for comparing countries by quality of life. The user decides w
 
 ## 3. Datasets
 
-We use **6 datasets**. Three supply the values in the database, two help with names and regions, and one is only an answer key for checking our cleaning.
+We use **8 datasets**. Five supply the values in the database, two help with names and regions, and one is only an answer key for checking our cleaning.
 
 | # | Dataset | Role | Size | License |
 |---|---|---|---|---|
-| 1 | World Happiness Report history, 2005–2023 (Kaggle `jainaru/world-happiness-report-2024-yearly-updated`) | Values: happiness and 4 survey indicators | 2,363 rows, 165 country names | CC0 |
-| 2 | WHO Life Expectancy, 2000–2015 (Kaggle `kumarajarshi/life-expectancy-who`) | Values: adult mortality, schooling | 2,938 rows, 193 countries | "Other"; no clear terms found |
-| 3 | World Bank indicators (19 CSV files from the World Bank API) | Values: 19 indicators on economy, health, education, safety and living conditions | 266 rows per file, one column per year | To confirm before submission |
+| 1 | World Happiness Report history, 2005–2023 (Kaggle `jainaru/world-happiness-report-2024-yearly-updated`) | Values: happiness and 3 survey indicators | 2,363 rows, 165 country names | CC0 |
+| 2 | WHO Life Expectancy, 2000–2015 (Kaggle `kumarajarshi/life-expectancy-who`) | Values: adult mortality | 2,938 rows, 193 countries | "Other"; no clear terms found |
+| 3 | World Bank indicators (11 CSV files from the World Bank API) | Values: 11 indicators on economy, health, education, safety and internet use | 266 rows per file, one column per year | To confirm before submission |
 | 4 | ISO 3166 country list (GitHub `lukes/ISO-3166-Countries-with-Regional-Codes`) | Reference: codes, names, regions | 249 countries | To confirm before submission |
 | 5 | Yearly happiness reports, 2015–2019 (Kaggle `unsdsn/world-happiness`) | Extra country-name spellings only | 5 files, 155–158 rows each | CC0 |
 | 6 | Official WHO adult mortality and life expectancy (WHO GHO API, `WHOSIS_000004` and `WHOSIS_000001`) | Answer key only, never loaded | 4,440 country rows each, 2000–2023 | To confirm before submission |
+| 7 | Monthly climate per country (World Bank Climate Knowledge Portal API, based on CRU TS 4.10) | Values: temperature, rain | 246 country codes, every month 1901–2025 | To confirm before submission |
+| 8 | Global Cost of Living (Kaggle `mvieira101/global-cost-of-living`, file `cost-of-living_v2.csv`) | Values: 7 prices per city | 4,956 cities, 215 country names | CC0 on Kaggle, but the data was scraped from Numbeo |
 
 Raw files stay out of git. Run `python etl/download.py` to fetch them. World Bank files are updated over time, so the script records the date and a checksum of every file in `data/raw/manifest.json`. If the counts in this spec stop matching, compare the manifests first.
 
@@ -51,8 +53,10 @@ Raw files stay out of git. Run `python etl/download.py` to fetch them. World Ban
 |---|---|---|
 | Official World Happiness Report 2026 file | Newer (to 2025), but it holds 3-year averages, has no 2013, and has explanatory columns only from 2019 | Keep dataset 1. It has single-year scores from 2005 and the raw survey answers |
 | Our World in Data happiness series | 2011–2025, score only | Keep dataset 1 |
+| Visa rules between countries (Passport Index, 39,601 pairs) | Nearly clean, but it covers visits and not the right to live somewhere | Left out, to keep the design at 5 tables |
+| UN migration between countries (72,736 rows for our countries) | Not needed for the application | Left out |
+| Our World in Data monthly temperature | 187 of our countries, no rain | Used once to check dataset 7, see 4.7 |
 | Official WHO data (GHO) | Clean and goes to 2023 | Use as the answer key, see below |
-| UNDP Human Development data | Clean, 1990–2023. The Kaggle "Schooling" column matches its *expected* years of schooling (correlation 0.94) | Not needed. It told us how to label the column correctly |
 
 **Why keep the Kaggle WHO file when an official one exists?** Compared with the official data, 20% of its adult mortality values are off by more than half. That makes it a realistic dirty source. The official data then tells us whether our repairs are right, which most projects cannot measure. If the goal were only the best possible data, we would load the official file directly. We should say so openly if asked.
 
@@ -64,43 +68,47 @@ The yearly happiness reports (dataset 5) do not measure the same thing as the hi
 
 - **Countries and territories: 217.** Every ISO entry, plus Kosovo, with at least one value in our sources. 164 of them have happiness scores. Cook Islands and Niue appear in the WHO file but have no usable values, so they are left out.
 - **Years: 1990–2024.** Each indicator covers the years its source provides. 2025 is left out because it is incomplete.
-- **Indicators: 26.**
-- **Size: 25,248 rows holding 130,725 values.** One row describes one country in one year. 120,066 values are original, 463 repaired and 10,196 imputed.
+- **Yearly indicators: 16.** We had 26 and removed the 10 that were weakest or least useful: generosity, Gini, health spending, clean water, sanitation, schooling, education spending, tertiary enrolment, women in parliament and electricity.
+- **Cities: 4,841** in 203 countries, with prices from 2022.
+- **Size: 103,791 rows in 5 tables, holding 294,861 values.** 288,066 values are original, 449 repaired and 6,346 imputed.
 
-The PDF asks for "enough data to demonstrate realistic usage" and gives no number. The row count is limited by the world, not by cleaning: 216 countries × 35 years is 7,560 rows per table.
+| Table | Rows |
+|---|---|
+| `Region` | 17 |
+| `Country` | 217 |
+| `CountryYear` | 7,576 |
+| `Climate` | 91,140 (217 countries × 35 years × 12 months) |
+| `City` | 4,841 |
+| **Total** | **103,791** |
+
+The PDF asks for "enough data to demonstrate realistic usage" and gives no number. `Climate` holds 88% of the rows and is fairly clean. `CountryYear` and `City` hold the real cleaning work.
+
+**Yearly indicators**
 
 | Group | Indicator | Dataset | Years | Better when |
 |---|---|---|---|---|
 | Wellbeing | Happiness score (0–10) | 1 | 2005–2023 | higher |
 | Wellbeing | Social support | 1 | 2005–2023 | higher |
 | Wellbeing | Freedom to make life choices | 1 | 2005–2023 | higher |
-| Wellbeing | Generosity | 1 | 2005–2023 | higher |
 | Wellbeing | Perceptions of corruption | 1 | 2005–2023 | lower |
 | Economy | GDP per person (PPP, constant prices) | 3 | 1990–2024 | higher |
 | Economy | Unemployment (%) | 3 | 1991–2024 | lower |
 | Economy | Inflation (% per year) | 3 | 1990–2024 | lower |
-| Economy | Income inequality (Gini) | 3 | 1990–2024 | lower |
 | Health | Life expectancy | 3 | 1990–2024 | higher |
 | Health | Infant mortality (per 1,000 births) | 3 | 1990–2024 | lower |
-| Health | Health spending (% of GDP) | 3 | 2000–2024 | higher |
 | Health | Physicians (per 1,000 people) | 3 | 1990–2023 | higher |
 | Health | Adult mortality (per 1,000) | 2 | 2000–2015 | lower |
-| Education | Expected years of schooling | 2 | 2000–2015 | higher |
-| Education | Education spending (% of GDP) | 3 | 1990–2024 | higher |
 | Education | Secondary enrolment (% gross) | 3 | 1990–2024 | higher |
-| Education | Tertiary enrolment (% gross) | 3 | 1990–2024 | higher |
-| Safety and equality | Homicides (per 100,000) | 3 | 1990–2023 | lower |
-| Safety and equality | Women in parliament (%) | 3 | 1997–2024 | higher |
+| Safety | Homicides (per 100,000) | 3 | 1990–2023 | lower |
 | Living conditions | Internet users (%) | 3 | 1990–2024 | higher |
-| Living conditions | Access to electricity (%) | 3 | 1990–2024 | higher |
-| Living conditions | Basic drinking water (%) | 3 | 2000–2024 | higher |
-| Living conditions | Basic sanitation (%) | 3 | 2000–2024 | higher |
 | Living conditions | Air pollution (PM2.5) | 3 | 1990–2023 | lower |
 | Context | Population | 3 | 1990–2024 | not ranked |
 
+**City prices**, all in US dollars: rent of a 1-bedroom apartment in the centre and outside it, average monthly salary after tax, a cheap restaurant meal, a one-way transport ticket, monthly utilities and monthly internet. The source has 54 prices and a mortgage rate. We keep the 7 that say most about the cost of living.
+
 "Lower inflation is better" is a simplification, because falling prices are also a problem. We say so in the application.
 
-**WHO columns we leave out:** population (about 55% of comparable values are off by 5 times or more, e.g. China 2002 = 1,284), GDP and health spending (the World Bank covers GDP, and 1,303 "percentage" values exceed 100), BMI (1,820 of 2,938 rows have a national average below 12 or above 40), infant deaths (13 rows exceed 1,000), and the vaccination, disease, alcohol and thinness columns, which the application does not need.
+**WHO columns we leave out:** schooling (stops in 2015), population (about 55% of comparable values are off by 5 times or more, e.g. China 2002 = 1,284), GDP and health spending (the World Bank covers GDP, and 1,303 "percentage" values exceed 100), BMI (1,820 of 2,938 rows have a national average below 12 or above 40), infant deaths (13 rows exceed 1,000), and the vaccination, disease, alcohol and thinness columns, which the application does not need.
 
 ## 4. Cleaning decisions
 
@@ -108,34 +116,38 @@ The steps run in this order. Each writes its counts to a log that feeds the repo
 
 ### 4.1 Entity resolution: country names
 
-**Problem.** The happiness and WHO files contain 228 different spellings. "South Korea", "Republic of Korea" and "Korea, Republic of" are one country.
+**Problem.** The happiness, WHO and city files contain 263 different spellings. "South Korea", "Republic of Korea" and "Korea, Republic of" are one country.
 
 **Method.** Each step only sees the names the previous one could not resolve.
 
 | Step | What it does | Names resolved |
 |---|---|---|
-| 1. Exact | Same text as the ISO name | 185 |
-| 2. Normalise | Lowercase, remove accents and punctuation | 6 |
-| 3. Sort words | "Republic of Korea" and "Korea, Republic of" become equal | 6 |
-| 4. 3-gram Jaccard | Accept when similarity is at least 0.45 | 3 |
-| 5. Manual alias list | Written by hand, reviewed by both of us | 24 |
+| 1. Exact | Same text as the ISO name | 201 |
+| 2. Normalise | Lowercase, remove accents and punctuation | 16 |
+| 3. Sort words | "Republic of Korea" and "Korea, Republic of" become equal | 7 |
+| 4. Manual alias list | Written by hand, reviewed by both of us | 31 |
+| 5. 3-gram Jaccard | Accept when similarity is at least 0.45 | 4 |
 | Excluded | Northern Cyprus and Somaliland, two spellings each, have no ISO code | 4 |
 
-**Why 0.45?** The lowest correct match above it scores 0.46 ("United States"), and the highest wrong match scores 0.38 ("North Cyprus" → "Cyprus"). We picked the threshold after looking at these names, so it fits this data and is not a general rule.
+**Why does the alias list come before Jaccard?** Because Jaccard makes a real mistake here. It matches "Falkland Islands" to "Åland Islands" with similarity 0.62, higher than the correct match "United States" → "United States of America" at 0.50. No threshold can separate the two, so known exceptions must be handled first. Every Jaccard match is also listed for a person to check. (Both island groups are outside our 217 countries, so this mistake would not have changed the final data. The next one might.)
 
-**Why not edit distance alone?** It is dangerous for short names. "Iran" is one edit from "Iraq", and the closest name to "South Korea" is "South Africa". The lecture suggests Jaccard to prune and then Levenshtein to remove false positives. Here only three pairs pass the Jaccard step and all are correct, so Levenshtein has nothing to remove. We still compute it and log it.
+**Why not edit distance alone?** It is dangerous for short names. "Iran" is one edit from "Iraq", and the closest name to "South Korea" is "South Africa". The lecture suggests Jaccard to prune and then Levenshtein to remove false positives. That does not help with the Falklands either: they are 3 edits from "Aland Islands", while "United States" is 11 edits from its correct name.
 
 **Why so many manual names?** Names such as "Ivory Coast" and "Laos" share almost no letters with the ISO name. No string method can find them; that takes knowledge.
+
+**Cities out of scope.** 11 cities belong to places that are not among our 217 countries, such as Jersey and Martinique. They are left out.
+
+**City names.** The source writes some names with a stray mark, such as "`Ajman". We remove it. 87 rows share their city name with a city in another country, so a city is identified by name and country together.
 
 **Recorded in:** `data/clean/name_matches.csv`, with the method that resolved each name.
 
 ### 4.2 Inclusion dependency: rows that are not countries
 
-**Problem.** Every `iso3` in the data tables must exist in `Country`, for example `Economy[iso3] ⊆ Country[iso3]`. The World Bank files contain 50 groups such as "Arab World" and "High income".
+**Problem.** Every `iso3` in the data tables must exist in `Country`, for example `CountryYear[iso3] ⊆ Country[iso3]`. The World Bank files contain 50 groups such as "Arab World" and "High income". The climate file has 29 codes for places outside our 217 countries.
 
 **Decision.** Deletion-based repair. Groups are not countries, so there is nothing to correct.
 
-**Exceptions.** Kosovo (`XKX`) is not in the ISO list but is a real entry in both sources, so we add it by hand. Taiwan has an ISO code but no region in the file. We assign Kosovo to Southern Europe and Taiwan to Eastern Asia.
+**Exceptions.** Kosovo (`XKX`) is not in the ISO list but is a real entry in both sources, so we add it by hand. Taiwan has an ISO code but no region in the file. We assign Kosovo to Southern Europe and Taiwan to Eastern Asia. The climate file calls Kosovo `KSV`, so we change it to `XKX`.
 
 **Reading trap.** Namibia's two-letter code is `NA`, which pandas reads as a missing value. We turn that behaviour off for the ISO file.
 
@@ -149,20 +161,34 @@ The steps run in this order. Each writes its counts to a log that feeds the repo
 
 ### 4.4 Errors and outliers
 
-**Problem.** Some adult mortality values in the WHO file have lost digits. Afghanistan reads 316, **3**, 295 over three years. Some schooling values are 0, which is impossible for a whole country. Türkiye's education spending in 1998 is also exactly 0, between normal values.
+**Problem.** Some adult mortality values in the WHO file have lost digits. Afghanistan reads 316, **3**, 295 over three years. Some city prices are impossible, such as internet for **$485,992** a month in Honiara.
 
 **Detection rules**
 - Adult mortality: flag a value below one third of that country's median.
-- Schooling and education spending: flag a value of exactly 0.
+- Physicians: one value flagged by hand. Italy 2002 reads 9.34, between years near 3.5. We have no reference data for it, so this is our judgement.
+- City prices above 0: flag a value more than 10 times above or below the country's median price. If the country has fewer than 5 cities with that price, flag it when it is more than 20 times above, or 50 times below, the world median.
 
-**Decision.** Update-based repair. A flagged value is treated as missing, then filled with the method in 4.5. The original value is recorded in `data/clean/changes.csv`. If no close neighbour exists, we delete the value.
+**Decision.** Update-based repair. A flagged value is treated as missing, then filled with the method in 4.5. The original value is recorded in `data/clean/changes.csv`. If it cannot be filled reliably, we delete the value.
 
-| Indicator | Flagged | Repaired | Left empty |
+| Field | Flagged | Repaired | Left empty |
 |---|---|---|---|
 | Adult mortality | 479 | 448 | 31 |
-| Schooling | 28 | 14 | 14 |
-| Education spending | 1 | 1 | 0 |
-| **Total** | **508** | **463** | **45** |
+| Physicians | 1 | 1 | 0 |
+| City prices | 6 | 0 | 6 |
+| **Total** | **486** | **449** | **37** |
+
+The six city prices are:
+
+| City | Price | Reported | Typical |
+|---|---|---|---|
+| Honiara, Solomon Islands | Internet | $485,992 | $34 (world) |
+| Kabul, Afghanistan | Internet | $716 | $34 (world) |
+| Kermanshah, Iran | Rent in the centre | $12,609 | $356 (country) |
+| Kermanshah, Iran | Rent outside | $8,989 | $246 (country) |
+| Varadero, Cuba | Salary | $1,000 | $30 (country) |
+| Bamenda, Cameroon | Transport ticket | $6.43 | $0.40 (country) |
+
+We cannot check these six against another source.
 
 **Evidence.** We compared three adult mortality rules with the official WHO data:
 
@@ -180,12 +206,14 @@ The steps run in this order. Each writes its counts to a log that feeds the repo
 - Rwanda's life expectancy of 12.2 in 1994 is the genocide.
 - Inflation of 23,773% in the DR Congo in 1994 is hyperinflation.
 - China's infant mortality fell below a third of its median because it really improved.
+- Rent in central Mumbai is 5 times the Indian median. This is why the city rule uses 10 times and not 5.
+- 46 cities have a transport ticket of $0. We keep them, because some places, such as Luxembourg, have free public transport.
 
-Zeros are also kept where they are possible, such as no women in parliament or no internet users in 1990. Enrolment above 100% is valid too, since the gross rate counts pupils outside the normal age.
+Zeros are also kept where they are possible, such as no internet users in 1990. Enrolment above 100% is valid too, since the gross rate counts pupils outside the normal age.
 
 ### 4.5 Missing values: KNN imputation
 
-**Method.** KNN as taught: find the nearest neighbours, average them, fill the gap.
+**Method for yearly values.** KNN as taught: find the nearest neighbours, average them, fill the gap.
 - Neighbours are rows of the **same country**.
 - Distance is the difference in years, which is Euclidean distance in one dimension.
 - k = 3, and no neighbour may be more than 3 years away.
@@ -194,12 +222,12 @@ Zeros are also kept where they are possible, such as no women in parliament or n
 
 **Why these neighbours?** We hid 10% of known values and measured the average error of each method on the same hidden values:
 
-| Method | Education spending (% of GDP) | Internet users (%) | Unemployment (%) |
-|---|---|---|---|
-| Overall mean | 1.47 | 28.7 | 4.48 |
-| Region mean | 1.23 | 24.4 | 4.07 |
-| KNN on GDP, life expectancy and year (k=5) | 1.18 | 5.0 | 3.28 |
-| **KNN on the same country's nearest years (k=3)** | **0.35** | **1.9** | **0.55** |
+| Method | Internet users (%) | Unemployment (%) |
+|---|---|---|
+| Overall mean | 28.7 | 4.48 |
+| Region mean | 24.4 | 4.07 |
+| KNN on GDP, life expectancy and year (k=5) | 5.0 | 3.28 |
+| **KNN on the same country's nearest years (k=3)** | **1.9** | **0.55** |
 
 Real gaps often last several years, so we repeated the test while hiding 3-year blocks. That harder error is in the table below.
 
@@ -207,7 +235,6 @@ Real gaps often last several years, so we repeated the test while hiding 3-year 
 - **Happiness score.** It is the main thing users compare, so it is always a real survey result.
 - **A survey indicator in a year without a survey.** We only fill a question missing from a survey that took place.
 - **Inflation.** The method is unreliable here: its error is 74% of the error from simply using the mean. For every indicator we do impute, the figure is 42% or less.
-- **Income inequality (Gini).** Imputing would create 2,382 values against 2,241 real ones. We do not let invented values outnumber real ones.
 - **Years before an indicator's first year or after its last.**
 
 **Result per indicator.** "Missing" counts all 217 countries over the indicator's own years. "Error" is the average error with 3-year blocks hidden.
@@ -217,52 +244,79 @@ Real gaps often last several years, so we repeated the test while hiding 3-year 
 | Happiness score | 2,359 | 0 | 0 | 1,764 | not imputed | |
 | Social support | 2,346 | 0 | 12 | 1,765 | 0.037 | 0.092 |
 | Freedom | 2,323 | 0 | 33 | 1,767 | 0.049 | 0.117 |
-| Generosity | 2,282 | 0 | 68 | 1,773 | 0.057 | 0.141 |
 | Corruption | 2,234 | 0 | 56 | 1,833 | 0.045 | 0.151 |
 | GDP per person | 6,792 | 0 | 46 | 757 | 1,101 | 18,144 |
 | Unemployment | 6,315 | 0 | 9 | 1,054 | 0.90 | 4.63 |
 | Inflation | 6,024 | 0 | 0 | 1,571 | not imputed | |
-| Income inequality | 2,241 | 0 | 0 | 5,354 | not imputed | |
 | Life expectancy | 7,560 | 0 | 0 | 35 | no gaps in range | |
 | Infant mortality | 6,860 | 0 | 0 | 735 | no gaps in range | |
-| Health spending | 4,562 | 0 | 199 | 664 | 0.55 | 2.31 |
-| Physicians | 3,876 | 0 | 2,351 | 1,151 | 0.12 | 1.31 |
+| Physicians | 3,875 | 1 | 2,351 | 1,151 | 0.12 | 1.31 |
 | Adult mortality | 2,449 | 448 | 0 | 575 | 8.1 | 95.7 |
-| Schooling | 2,747 | 14 | 25 | 686 | 0.28 | 2.51 |
-| Education spending | 4,050 | 1 | 1,702 | 1,842 | 0.51 | 1.56 |
 | Secondary enrolment | 4,395 | 0 | 1,533 | 1,667 | 3.2 | 24.4 |
-| Tertiary enrolment | 3,854 | 0 | 1,472 | 2,269 | 2.6 | 24.7 |
 | Homicides | 4,061 | 0 | 1,101 | 2,216 | 1.5 | 8.1 |
-| Women in parliament | 5,075 | 0 | 232 | 769 | 2.2 | 9.5 |
 | Internet users | 6,214 | 0 | 885 | 496 | 3.0 | 29.5 |
-| Electricity | 6,712 | 0 | 326 | 557 | 0.89 | 23.2 |
-| Drinking water | 5,209 | 0 | 63 | 153 | 0.50 | 14.5 |
-| Sanitation | 5,166 | 0 | 83 | 176 | 0.67 | 24.1 |
 | Air pollution | 6,800 | 0 | 0 | 578 | no gaps in range | |
 | Population | 7,560 | 0 | 0 | 35 | no gaps in range | |
-| **Total: 130,725** | **120,066** | **463** | **10,196** | | | |
+| **Total: 84,642** | **78,167** | **449** | **6,026** | | | |
 
 "No gaps in range" means no missing value had a real one within 3 years. Physicians has the largest imputed share, at 38%.
 
+**Method for city rents.** Cities have no earlier years to use, so the neighbours are the 5 closest cities of the **same country**. Distance is Euclidean over the other prices, after a log transform and standardising. At least 3 shared prices and 3 neighbours are required.
+
+We hid 300 known rents at a time, five times over, and measured the errors:
+
+| Rent | KNN | Country median | Overall mean |
+|---|---|---|---|
+| In the centre | **$152** (17% off) | $220 (27% off) | $462 |
+| Outside the centre | **$114** (16% off) | $177 (27% off) | $392 |
+
+"% off" is the median error relative to the true rent.
+
+**When we do not impute a city price.** The rule is: fill a rent only when the city's *other* rent is known. This fills 320 of the 344 rents where that applies.
+- **Both rents and the salary are missing.** We hid all three together. KNN was then about 25% off for rent, no better than the country median. Filling such gaps would have added about 2,700 values, but not accurate ones.
+- **Salary and the other prices.** KNN was about the same as the country median or worse, so we leave them empty.
+
+| City price | Rows with a value |
+|---|---|
+| Internet | 95% |
+| Meal | 93% |
+| Utilities | 92% |
+| Rent in the centre, rent outside | 77% each |
+| Salary | 73% |
+| Transport ticket | 71% |
+
+**Empty cities.** 104 of the 4,945 cities in scope have none of the 7 prices. A row without data tells the user nothing, so we delete them. 4,841 remain.
+
+**Reliability.** The source marks 922 of these cities as having enough contributors. We keep that mark as `enough_data` and show it to the user.
+
 ### 4.6 Selection bias
 
-If we kept only country-years with a happiness score and all 19 World Bank indicators, 2005–2020 would shrink from 3,469 rows to 546, and from 217 countries to 79. Those 79 are the countries with the best statistics, so any ranking would be misleading. So we do not drop them. In the application:
-- it says that about 8% of values are estimates, and the report gives the share per field;
+If we kept only country-years with a happiness score and all 11 World Bank indicators, 2005–2020 would shrink from 3,469 rows to 957, and from 217 countries to 121. Those 121 are the countries with the best statistics, so any ranking would be misleading. So we do not drop incomplete rows. In the application:
+- it says that about 7% of the yearly values are estimates, and the report gives the total;
 - a country missing a chosen indicator is listed as "not ranked" with the reason, so it never disappears silently.
+
+City prices are biased too. They come from volunteers, so places with more contributors are better covered.
+
+### 4.7 Climate: checks
+
+The climate file has no gaps for our 217 countries, so we impute nothing. We compared its temperatures with a second source, Our World in Data, on 78,540 shared months:
+- The typical difference is 0.5 °C, and the correlation is 0.996.
+- 930 months (1.2%) differ by more than 3 °C. Most are in mountain countries such as Tajikistan, Andorra and Kyrgyzstan, probably because the two sources average high ground differently. We keep our source, which also has rain.
+
+**Known limits.** A value is the average over a whole country, so it says little about large countries such as the United States. In 404 of the 91,140 months, both values repeat the same month of the year before exactly. This happens most in small island countries and suggests missing measurements in the original data.
 
 ## 5. Database design
 
-The design follows the lecturer's sample project: each table is a real thing with named columns. `Trail` becomes `Country`, and the weak entity `Review`, which depends on a trail, becomes four weak entities that depend on a country.
+The design follows the lecturer's sample project: five tables, and each one is a real thing with named columns.
 
 ### 5.1 ER diagram
 
 ```mermaid
 erDiagram
     Region ||--o{ Country : contains
-    Country ||--o{ Happiness : "has, per year"
-    Country ||--o{ Economy : "has, per year"
-    Country ||--o{ Health : "has, per year"
-    Country ||--o{ Society : "has, per year"
+    Country ||--o{ CountryYear : "has, per year"
+    Country ||--o{ Climate : "has, per month"
+    Country ||--o{ City : contains
 
     Region { int region_id PK
              string name UK
@@ -270,60 +324,66 @@ erDiagram
     Country { char iso3 PK
               string name UK
               int region_id FK }
-    Happiness { char iso3 PK, FK
-                int year PK
-                numeric score
-                numeric social_support
-                numeric freedom
-                numeric generosity
-                numeric corruption }
-    Economy { char iso3 PK, FK
+    CountryYear { char iso3 PK, FK
+                  int year PK
+                  numeric happiness
+                  numeric social_support
+                  numeric freedom
+                  numeric corruption
+                  bigint population
+                  numeric gdp_per_person
+                  numeric unemployment
+                  numeric inflation
+                  numeric life_expectancy
+                  numeric infant_mortality
+                  numeric adult_mortality
+                  numeric physicians
+                  numeric air_pollution
+                  numeric secondary_enrolment
+                  numeric homicide_rate
+                  numeric internet_users }
+    Climate { char iso3 PK, FK
               int year PK
-              numeric population
-              numeric gdp_per_person
-              numeric unemployment
-              numeric inflation
-              numeric gini }
-    Health { char iso3 PK, FK
-             int year PK
-             numeric life_expectancy
-             numeric infant_mortality
-             numeric adult_mortality
-             numeric health_spending
-             numeric physicians
-             numeric clean_water
-             numeric sanitation
-             numeric air_pollution }
-    Society { char iso3 PK, FK
-              int year PK
-              numeric schooling_years
-              numeric education_spending
-              numeric secondary_enrolment
-              numeric tertiary_enrolment
-              numeric homicide_rate
-              numeric women_in_parliament
-              numeric internet_users
-              numeric electricity_access }
+              int month PK
+              numeric temperature
+              numeric rainfall }
+    City { int city_id PK
+           string name
+           char iso3 FK
+           numeric rent_center
+           numeric rent_outside
+           numeric salary
+           numeric meal
+           numeric transport_ticket
+           numeric utilities
+           numeric internet
+           boolean enough_data }
 ```
 
-The report version will use the lecture's notation, with `Happiness`, `Economy`, `Health` and `Society` drawn as weak entities.
+The report version will use the lecture's notation, with `CountryYear` and `Climate` drawn as weak entities.
 
-### 5.2 From functional dependencies to tables
+### 5.2 Keys
 
-Start with one wide relation: `R(iso3, country, region, continent, year, ...26 indicators)`.
+| Table | Primary key | Foreign key | Other key |
+|---|---|---|---|
+| `Region` | `region_id` | | `name` |
+| `Country` | `iso3` | `region_id` → `Region` | `name` |
+| `CountryYear` | `(iso3, year)` | `iso3` → `Country` | |
+| `Climate` | `(iso3, year, month)` | `iso3` → `Country` | |
+| `City` | `city_id` | `iso3` → `Country` | `(iso3, name)` |
+
+### 5.3 From functional dependencies to tables
 
 Dependencies that hold:
 1. `iso3 → country, region` and `country → iso3`
 2. `region → continent`
-3. `iso3, year → all 26 indicators`
+3. `iso3, year → the 16 yearly indicators`
+4. `iso3, year, month → temperature, rainfall`
+5. `iso3, city → the 7 prices, enough_data`
 
-The key is `{iso3, year}`. Dependencies 1 and 2 have a left side that is not a key, so `R` is not in 3NF or BCNF. It would repeat a country's name, region and continent for every year.
+One wide table with everything would repeat a country's name, region and yearly values for each month and each city. Grouping the dependencies by left side, as in 3NF synthesis, gives exactly our five tables. A full synthesis would add a table for the key of the wide relation, `(iso3, year, month, city)`. We leave it out, because prices have nothing to do with a given month. In each table every left side is a key, so all five are in **BCNF**. We then add short numeric ids for regions and cities.
 
-3NF synthesis gives three tables: `Region`, `Country`, and one table keyed by `(iso3, year)`. In each, every left side is a key, so the result is also in **BCNF**.
-
-We then split the third table into four by topic. This is our own decision and not something normalisation requires. All four keep the key `(iso3, year)`, so they stay in BCNF and can be joined back without losing information. We use outer joins when a country-year may be missing from a table.
-
-### 5.3 Schema
+### 5.4 Schema
 
 ```sql
 CREATE TABLE Region (
@@ -339,91 +399,101 @@ CREATE TABLE Country (
   region_id  INT NOT NULL REFERENCES Region(region_id)
 );
 
-CREATE TABLE Happiness (
-  iso3            CHAR(3)  REFERENCES Country(iso3) ON DELETE CASCADE,
-  year            SMALLINT CHECK (year BETWEEN 2005 AND 2023),
-  score           NUMERIC  NOT NULL CHECK (score BETWEEN 0 AND 10),
-  social_support  NUMERIC  CHECK (social_support BETWEEN 0 AND 1),
-  freedom         NUMERIC  CHECK (freedom BETWEEN 0 AND 1),
-  generosity      NUMERIC  CHECK (generosity BETWEEN -1 AND 1),
-  corruption      NUMERIC  CHECK (corruption BETWEEN 0 AND 1),
-  PRIMARY KEY (iso3, year)
-);
-
-CREATE TABLE Economy (
-  iso3            CHAR(3)  REFERENCES Country(iso3) ON DELETE CASCADE,
-  year            SMALLINT CHECK (year BETWEEN 1990 AND 2024),
-  population      BIGINT   CHECK (population > 0),
-  gdp_per_person  NUMERIC  CHECK (gdp_per_person > 0),
-  unemployment    NUMERIC  CHECK (unemployment BETWEEN 0 AND 100),
-  inflation       NUMERIC  CHECK (inflation > -100),
-  gini            NUMERIC  CHECK (gini BETWEEN 0 AND 100),
-  PRIMARY KEY (iso3, year)
-);
-
-CREATE TABLE Health (
-  iso3              CHAR(3)  REFERENCES Country(iso3) ON DELETE CASCADE,
-  year              SMALLINT CHECK (year BETWEEN 1990 AND 2024),
-  life_expectancy   NUMERIC  CHECK (life_expectancy BETWEEN 10 AND 100),
-  infant_mortality  NUMERIC  CHECK (infant_mortality BETWEEN 0 AND 1000),
-  adult_mortality   NUMERIC  CHECK (adult_mortality BETWEEN 0 AND 1000),
-  health_spending   NUMERIC  CHECK (health_spending BETWEEN 0 AND 100),
-  physicians        NUMERIC  CHECK (physicians >= 0),
-  clean_water       NUMERIC  CHECK (clean_water BETWEEN 0 AND 100),
-  sanitation        NUMERIC  CHECK (sanitation BETWEEN 0 AND 100),
-  air_pollution     NUMERIC  CHECK (air_pollution >= 0),
-  PRIMARY KEY (iso3, year)
-);
-
-CREATE TABLE Society (
+CREATE TABLE CountryYear (
   iso3                 CHAR(3)  REFERENCES Country(iso3) ON DELETE CASCADE,
   year                 SMALLINT CHECK (year BETWEEN 1990 AND 2024),
-  schooling_years      NUMERIC  CHECK (schooling_years > 0 AND schooling_years <= 25),
-  education_spending   NUMERIC  CHECK (education_spending > 0 AND education_spending <= 100),
+  -- happiness survey
+  happiness            NUMERIC  CHECK (happiness BETWEEN 0 AND 10),
+  social_support       NUMERIC  CHECK (social_support BETWEEN 0 AND 1),
+  freedom              NUMERIC  CHECK (freedom BETWEEN 0 AND 1),
+  corruption           NUMERIC  CHECK (corruption BETWEEN 0 AND 1),
+  -- economy
+  population           BIGINT   CHECK (population > 0),
+  gdp_per_person       NUMERIC  CHECK (gdp_per_person > 0),
+  unemployment         NUMERIC  CHECK (unemployment BETWEEN 0 AND 100),
+  inflation            NUMERIC  CHECK (inflation > -100),
+  -- health
+  life_expectancy      NUMERIC  CHECK (life_expectancy BETWEEN 10 AND 100),
+  infant_mortality     NUMERIC  CHECK (infant_mortality BETWEEN 0 AND 1000),
+  adult_mortality      NUMERIC  CHECK (adult_mortality BETWEEN 0 AND 1000),
+  physicians           NUMERIC  CHECK (physicians >= 0),
+  air_pollution        NUMERIC  CHECK (air_pollution >= 0),
+  -- society
   secondary_enrolment  NUMERIC  CHECK (secondary_enrolment >= 0),
-  tertiary_enrolment   NUMERIC  CHECK (tertiary_enrolment >= 0),
   homicide_rate        NUMERIC  CHECK (homicide_rate >= 0),
-  women_in_parliament  NUMERIC  CHECK (women_in_parliament BETWEEN 0 AND 100),
   internet_users       NUMERIC  CHECK (internet_users BETWEEN 0 AND 100),
-  electricity_access   NUMERIC  CHECK (electricity_access BETWEEN 0 AND 100),
-  PRIMARY KEY (iso3, year)
+  PRIMARY KEY (iso3, year),
+  -- the other survey answers exist only when the survey took place
+  CHECK (happiness IS NOT NULL
+         OR (social_support IS NULL AND freedom IS NULL AND corruption IS NULL))
+);
+
+CREATE TABLE Climate (
+  iso3         CHAR(3)   REFERENCES Country(iso3) ON DELETE CASCADE,
+  year         SMALLINT  CHECK (year BETWEEN 1990 AND 2024),
+  month        SMALLINT  CHECK (month BETWEEN 1 AND 12),
+  temperature  NUMERIC   NOT NULL CHECK (temperature BETWEEN -60 AND 50),
+  rainfall     NUMERIC   NOT NULL CHECK (rainfall >= 0),
+  PRIMARY KEY (iso3, year, month)
+);
+
+CREATE TABLE City (
+  city_id           SERIAL PRIMARY KEY,
+  name              VARCHAR(80) NOT NULL,
+  iso3              CHAR(3)  NOT NULL REFERENCES Country(iso3) ON DELETE CASCADE,
+  rent_center       NUMERIC  CHECK (rent_center > 0),
+  rent_outside      NUMERIC  CHECK (rent_outside > 0),
+  salary            NUMERIC  CHECK (salary > 0),
+  meal              NUMERIC  CHECK (meal > 0),
+  transport_ticket  NUMERIC  CHECK (transport_ticket >= 0),
+  utilities         NUMERIC  CHECK (utilities > 0),
+  internet          NUMERIC  CHECK (internet > 0),
+  enough_data       BOOLEAN  NOT NULL,
+  UNIQUE (iso3, name)
 );
 ```
 
-The constraints carry cleaning rules too: schooling and education spending must be above 0, because a 0 there is an error. Enrolment has no upper limit, since gross rates can pass 100%.
+Enrolment has no upper limit, since gross rates can pass 100%. A ticket may cost 0, while every other price must be above 0.
 
-### 5.4 Design choices to defend
+### 5.5 Design choices to defend
 
-- **Named columns, not one generic `Measurement` table.** Our first design stored every value in its own row. It had more rows, but no table showed a country's data, and checking valid ranges needed a trigger. With named columns a `CHECK` is enough, and queries read like the question they answer.
-- **Four topic tables, not one table with 26 columns.** Each stays readable. Happiness also covers fewer countries and years, so a separate table avoids thousands of rows with empty survey columns.
-- **NULL means "no data".** About a quarter of the cells in `Economy`, `Health` and `Society` are NULL. We keep the row, as the lecture advises, rather than dropping it.
-- **`score` is `NOT NULL`.** A happiness row exists only when a survey took place.
-- **Cleaning records stay outside the database**, in `data/clean/`. The tables describe countries, not our process. The cost is that the application cannot mark individual estimated values.
-- **Delete rules.** Deleting a country removes its yearly data. Deleting a region that still has countries is refused.
+- **Named columns, not one generic `Measurement` table.** Our first design stored every value in its own row. No table showed a country's data, and checking valid ranges needed a trigger. With named columns a `CHECK` is enough, and queries read like the question they answer.
+- **One yearly table, not four.** Our second design split the yearly values into Happiness, Economy, Health and Society. They all had the key `(iso3, year)`, so most queries had to join them back together.
+- **The cost of one yearly table is NULLs.** Only 2,359 of the 7,576 rows have a happiness survey. NULL means "no data". We keep the rows, as the lecture advises. A `CHECK` makes sure the other survey answers never appear without a score.
+- **`Climate` is separate** because its key includes the month.
+- **`Climate` refers to `Country`, not `CountryYear`.** Taiwan has climate for all 35 years but yearly data for only 16.
+- **`city_id` as the key.** `(iso3, name)` also identifies a city and stays `UNIQUE`, but a short number is easier to use in links.
+- **No many-to-many relationship.** HikeSmart has one between trails and attractions. Our data does not need one, so we do not invent it.
+- **Cleaning records stay outside the database**, in `data/clean/`. The tables describe the world, not our process. The cost is that the application cannot mark individual estimated values.
+- **Delete rules.** Deleting a country removes its yearly data, climate and cities. Deleting a region that still has countries is refused.
 
 ## 6. Indexes
 
-| Index | Helps |
-|---|---|
-| Primary key `(iso3, year)` on each yearly table | Trends and comparison: one country over time |
-| `year` on `Happiness`, `Economy`, `Health` and `Society` | Ranking and filtering: all countries in one year |
+```sql
+CREATE INDEX idx_countryyear_year   ON CountryYear(year);
+CREATE INDEX idx_climate_month_year ON Climate(month, year);
+CREATE INDEX idx_city_rent          ON City(rent_center);
+```
 
-The primary key starts with `iso3`, so it does not suit a search by year alone. Measured on the trial data, median of 15 runs:
+The primary keys of `CountryYear` and `Climate` start with `iso3`, so they suit questions about one country. The first two indexes serve questions about all countries at one time. Measured on the trial data, median of 15 runs:
 
-| Query | Without the `year` indexes | With them |
-|---|---|---|
-| Ranking with 6 indicators | 2.5 ms, 565 pages read | **1.3 ms, 293 pages read** |
-| Countries above a GDP limit in one year | 0.74 ms, 82 pages read | **0.11 ms, 75 pages read** |
+| Query | Without | With | Index used |
+|---|---|---|---|
+| Rank countries on 6 indicators for one year | 1.6 ms | **0.9 ms** | `CountryYear(year)` |
+| Countries with a mild, dry January over 10 years | 6.3 ms | **1.4 ms** | `Climate(month, year)` |
+| Cities with rent below $150 | 0.53 ms | **0.23 ms** | `City(rent_center)` |
+| One country's average climate per month | 4.7 ms | **0.08 ms** | primary key of `Climate` |
 
-The gains are real but small in absolute terms, because the database is small. We will measure again on the final database. We do not index `Country(region_id)`: in an earlier test PostgreSQL ignored it, because the table has only 217 rows.
+`Climate` shows the clearest gain, because it is the largest table. We will measure again on the final database. We do not index `Country(region_id)`: in an earlier test PostgreSQL ignored it, because the table has only 217 rows.
 
 ## 7. What the system gives the user
 
 | Screen | The user does | The system returns | SQL it shows |
 |---|---|---|---|
-| **Rank** | Picks a preset or sets how much each indicator matters, plus a year and optionally a region | Countries ordered by score, the reason for each score, and a "not ranked" list | Joins across all tables, window function |
-| **Search** | Filters by region and limits, such as GDP above 30,000 and homicides below 2 | Matching countries with their details | Join, `WHERE`, `ORDER BY` |
-| **Compare** | Picks 2–4 countries and a year | Their values side by side, with the region average | Join, outer join for gaps |
+| **Rank** | Picks a preset or sets how much each indicator matters, plus a year and optionally a region | Countries ordered by score, the reason for each score, and a "not ranked" list | Join, window function |
+| **Search** | Filters by region, indicators and climate, such as homicides below 2 and a mild January | Matching countries with their details | Joins, `GROUP BY`, `HAVING` |
+| **Cities** | Sets a maximum rent and optionally a country | Cities with their prices, and what is left of a salary after rent, utilities and internet | Join, calculation, `ORDER BY` |
+| **Compare** | Picks 2–4 countries and a year | Their values and monthly climate side by side, with the region average | Join, outer join for gaps |
 | **Trends** | Picks a country and an indicator | A yearly line against the region average | `GROUP BY`, subquery |
 | **Similar countries** | Picks a country and a year | The 5 closest countries | Self-join, Euclidean distance |
 
@@ -456,7 +526,7 @@ The score is relative to the user's choices. It is not an official measure of qu
 | Family | Homicides (5), infant mortality, secondary enrolment, physicians (4 each), air pollution (2) |
 | Career | GDP per person (5), unemployment (4), inflation (3), internet users (2) |
 
-Adult mortality and schooling stop at 2015, so they are offered only for 2000–2015. Gini has data for only 60 countries in 2023, so it is optional and in no preset. Population is shown but never ranked.
+Adult mortality stops at 2015, so it is offered only for 2000–2015. Population is shown but never ranked.
 
 With the Balanced preset, 101 countries can be ranked for 2023.
 
@@ -496,9 +566,12 @@ Euclidean distance over standardised GDP, life expectancy, unemployment and inte
 - Why does "Iran" not match "Iraq"?
 - How do you know the repairs are correct?
 - Why not use the official WHO file directly?
-- Why are some values still missing, and why is Gini not imputed?
+- Why are some values still missing, and why do you not fill every city price?
+- Why does the alias list come before Jaccard?
+- Why do you keep a ticket price of $0 but remove a salary of $1,000?
 - Why did you keep a life expectancy of 12?
-- Is the schema in BCNF, and why split one table into four?
+- Is the schema in BCNF, and why is there one yearly table?
+- Most rows are climate data. What do they add?
 - Why are there NULLs in the tables?
 - Which index does the ranking query use?
 - Why percentiles and not minimum–maximum scaling?
@@ -515,5 +588,5 @@ After each step we update [report.md](report.md) in the same commit.
 | 3. Cleaning pipeline | Download script, cleaning code, log, tests | Challenges: final numbers |
 | 4. Load and index | Filled database, `EXPLAIN` results | Design: indexes |
 | 5. Queries and backend | SQL files, API | Representative queries |
-| 6. Frontend | The five screens | Application overview, screenshot |
+| 6. Frontend | The six screens | Application overview, screenshot |
 | 7. Final pass | Report as a PDF of 5 pages or fewer, demo rehearsal | All |

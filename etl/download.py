@@ -22,6 +22,12 @@ RAW_DIR = Path(__file__).resolve().parent.parent / "data" / "raw"
 
 KAGGLE = "https://www.kaggle.com/api/v1/datasets/download/"
 WORLD_BANK = "https://api.worldbank.org/v2/en/indicator/{}?downloadformat=csv"
+# Monthly temperature (tas) and rain (pr) averaged over each country, from the CRU TS 4.10 data.
+CLIMATE = (
+    "https://cckpapi.worldbank.org/cckp/v1/"
+    "cru-x0.5_timeseries_tas,pr_timeseries_monthly_1901-2025_mean_historical_cru_ts4.10_mean/"
+    "all_countries?_format=json"
+)
 WHO_OFFICIAL = "https://ghoapi.azureedge.net/api/"
 ISO_LIST = (
     "https://raw.githubusercontent.com/lukes/"
@@ -39,26 +45,19 @@ KAGGLE_DATASETS = {
         ["2015.csv", "2016.csv", "2017.csv", "2018.csv", "2019.csv"],
     ),
     "who_kaggle": ("kumarajarshi/life-expectancy-who", ["Life Expectancy Data.csv"]),
+    "city_prices": ("mvieira101/global-cost-of-living", ["cost-of-living_v2.csv"]),
 }
 
 WORLD_BANK_INDICATORS = {
     "NY.GDP.PCAP.PP.KD": "GDP per person",
     "SL.UEM.TOTL.ZS": "Unemployment",
     "FP.CPI.TOTL.ZG": "Inflation",
-    "SI.POV.GINI": "Income inequality (Gini)",
     "SP.DYN.LE00.IN": "Life expectancy",
     "SP.DYN.IMRT.IN": "Infant mortality",
-    "SH.XPD.CHEX.GD.ZS": "Health spending",
     "SH.MED.PHYS.ZS": "Physicians",
-    "SE.XPD.TOTL.GD.ZS": "Education spending",
     "SE.SEC.ENRR": "Secondary enrolment",
-    "SE.TER.ENRR": "Tertiary enrolment",
     "VC.IHR.PSRC.P5": "Homicides",
-    "SG.GEN.PARL.ZS": "Women in parliament",
     "IT.NET.USER.ZS": "Internet users",
-    "EG.ELC.ACCS.ZS": "Access to electricity",
-    "SH.H2O.BASW.ZS": "Basic drinking water",
-    "SH.STA.BASS.ZS": "Basic sanitation",
     "EN.ATM.PM25.MC.M3": "Air pollution (PM2.5)",
     "SP.POP.TOTL": "Population",
 }
@@ -105,6 +104,14 @@ def who_file(code):
     return {f"{code}.json": body}
 
 
+def climate_file():
+    body = fetch(CLIMATE)
+    data = json.loads(body).get("data") or {}
+    if not data.get("tas") or not data.get("pr"):
+        raise ValueError("the climate API returned no temperature or rain")
+    return {"monthly.json": body}
+
+
 def build_jobs():
     """List of (label, folder, expected file names, function returning {name: bytes})."""
     jobs = [
@@ -114,6 +121,7 @@ def build_jobs():
         jobs.append((dataset, folder, files, lambda d=dataset, f=files: kaggle_files(d, f)))
     for code, label in WORLD_BANK_INDICATORS.items():
         jobs.append((label, "worldbank", [f"{code}.csv"], lambda c=code: world_bank_file(c)))
+    jobs.append(("Monthly temperature and rain", "climate", ["monthly.json"], climate_file))
     for code, label in WHO_INDICATORS.items():
         jobs.append(
             (f"{label} (official WHO)", "who_official", [f"{code}.json"], lambda c=code: who_file(c))

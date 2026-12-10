@@ -6,120 +6,135 @@ This document covers what the tables and fields mean, which parts we must build,
 
 ## 1. The tables
 
-We follow the lecturer's sample project, HikeSmart: each table is a real thing with named columns.
+We follow the lecturer's sample project, HikeSmart: five tables, and each one is a real thing with named columns.
 
 | Table | One row is | Rows |
 |---|---|---|
 | `Region` | A part of the world | 17 |
 | `Country` | A country or territory | 217 |
-| `Happiness` | One country's happiness survey in one year | 2,359 |
-| `Economy` | One country's economy in one year | 7,560 |
-| `Health` | One country's health in one year | 7,560 |
-| `Society` | One country's education, safety and services in one year | 7,535 |
-| **Total** | 130,725 values | **25,248** |
+| `CountryYear` | One country in one year: happiness, economy, health, society | 7,576 |
+| `Climate` | One country in one month: temperature and rain | 91,140 |
+| `City` | One city: rent, salary and prices | 4,841 |
+| **Total** | 294,861 values | **103,791** |
+
+```mermaid
+erDiagram
+    Region ||--o{ Country : contains
+    Country ||--o{ CountryYear : "has, per year"
+    Country ||--o{ Climate : "has, per month"
+    Country ||--o{ City : contains
+```
 
 | HikeSmart | WhereToLive |
 |---|---|
 | `Trail` is located in a `Region` | `Country` is located in a `Region` |
-| `Review` is a weak entity of `Trail` | The four yearly tables are weak entities of `Country` |
-| `CHECK (length > 0)` | `CHECK (gdp_per_person > 0)` |
-| Index on trail length | Index on `year` |
+| `Review` is a weak entity of `Trail` | `CountryYear` and `Climate` are weak entities of `Country` |
+| `POI`, a separate place | `City`, a separate place |
+| `CHECK (length > 0)` | `CHECK (rent_center > 0)` |
+| Index on trail length | Indexes on year, month and rent |
 
-HikeSmart also has a many-to-many relationship between trails and attractions. Our data has no natural one, so we do not invent it.
-
-The ER diagram and full SQL are in [spec section 5](spec.md#5-database-design).
+HikeSmart also has a many-to-many relationship between trails and attractions. Our data does not need one, so we do not invent it.
 
 ## 2. The fields
 
-PK is the primary key and FK is a foreign key. "Filled" is the share of the table's rows with a value after cleaning. WB is the World Bank.
+**PK** is the primary key and **FK** is a foreign key. "Filled" is the share of rows with a value after cleaning. WB is the World Bank. The full SQL is in [spec section 5](spec.md#5-database-design).
 
-**`Region`**
+### 2.1 `Region`
 
-| Field | Meaning |
-|---|---|
-| `region_id` (PK) | Number we assign |
-| `name` | Region, such as Western Asia |
-| `continent` | Continent, such as Asia |
+| Field | Key | Meaning |
+|---|---|---|
+| `region_id` | **PK** | Number we assign |
+| `name` | unique | Region, such as Western Asia |
+| `continent` | | Continent, such as Asia |
 
-**`Country`**
+### 2.2 `Country`
 
-| Field | Meaning |
-|---|---|
-| `iso3` (PK) | International 3-letter code, such as ISR |
-| `name` | Country name |
-| `region_id` (FK) | The region it belongs to |
+| Field | Key | Meaning |
+|---|---|---|
+| `iso3` | **PK** | International 3-letter code, such as ISR |
+| `name` | unique | Country name |
+| `region_id` | **FK** → `Region` | The region it belongs to |
 
-The four tables below also have `iso3` (FK) and `year`. Together they are the primary key, so a country has one row per year.
+### 2.3 `CountryYear` (1990–2024)
 
-**`Happiness`** (2005–2023, 164 countries)
+The primary key is `(iso3, year)`: a country has one row per year.
 
-| Field | Meaning | Source column | Filled |
-|---|---|---|---|
-| `score` | Life rating, 0 to 10 | `Life Ladder` | 100% |
-| `social_support` | Share who have someone to count on | `Social support` | 100% |
-| `freedom` | Share satisfied with their freedom to choose | `Freedom to make life choices` | 100% |
-| `generosity` | Donations, adjusted for income; can be negative | `Generosity` | 100% |
-| `corruption` | Share who see corruption as widespread | `Perceptions of corruption` | 97% |
+| Field | Key | Meaning | Source column | Filled |
+|---|---|---|---|---|
+| `iso3` | **PK, FK** → `Country` | Country | | 100% |
+| `year` | **PK** | Year | | 100% |
+| `happiness` | | Life rating, 0 to 10 | Happiness `Life Ladder` | 31% |
+| `social_support` | | Share who have someone to count on | Happiness `Social support` | 31% |
+| `freedom` | | Share satisfied with their freedom to choose | Happiness `Freedom to make life choices` | 31% |
+| `corruption` | | Share who see corruption as widespread | Happiness `Perceptions of corruption` | 30% |
+| `population` | | Number of people | WB `SP.POP.TOTL` | 100% |
+| `gdp_per_person` | | Income per person, adjusted for prices | WB `NY.GDP.PCAP.PP.KD` | 90% |
+| `unemployment` | | % of the workforce | WB `SL.UEM.TOTL.ZS` | 83% |
+| `inflation` | | Yearly price change, % | WB `FP.CPI.TOTL.ZG` | 80% |
+| `life_expectancy` | | Years at birth | WB `SP.DYN.LE00.IN` | 100% |
+| `infant_mortality` | | Deaths per 1,000 births | WB `SP.DYN.IMRT.IN` | 91% |
+| `adult_mortality` | | Deaths between 15 and 60, per 1,000 people | WHO `Adult Mortality` | 38% |
+| `physicians` | | Per 1,000 people | WB `SH.MED.PHYS.ZS` | 82% |
+| `air_pollution` | | Fine particles (PM2.5) in the air | WB `EN.ATM.PM25.MC.M3` | 90% |
+| `secondary_enrolment` | | Pupils as % of the age group; can pass 100 | WB `SE.SEC.ENRR` | 78% |
+| `homicide_rate` | | Per 100,000 people | WB `VC.IHR.PSRC.P5` | 68% |
+| `internet_users` | | % of people | WB `IT.NET.USER.ZS` | 94% |
 
-**`Economy`** (1990–2024, 216 countries)
+The happiness fields look low because the survey covers 164 countries and starts in 2005. In 2023 it has 138 countries. Adult mortality covers only 2000–2015. We keep it because it holds the clearest errors we repair. `physicians` has the largest share of estimated values: 2,351 of 6,227.
 
-| Field | Meaning | Source column | Filled |
-|---|---|---|---|
-| `population` | Number of people | WB `SP.POP.TOTL` | 100% |
-| `gdp_per_person` | Income per person, adjusted for prices | WB `NY.GDP.PCAP.PP.KD` | 90% |
-| `unemployment` | % of the workforce | WB `SL.UEM.TOTL.ZS` | 84% |
-| `inflation` | Yearly price change, % | WB `FP.CPI.TOTL.ZG` | 80% |
-| `gini` | Income inequality, 0 is equal | WB `SI.POV.GINI` | **30%** |
+### 2.4 `Climate` (1990–2024)
 
-**`Health`** (1990–2024, 216 countries)
+The primary key is `(iso3, year, month)`: a country has one row per month.
 
-| Field | Meaning | Source column | Filled |
-|---|---|---|---|
-| `life_expectancy` | Years at birth | WB `SP.DYN.LE00.IN` | 100% |
-| `infant_mortality` | Deaths per 1,000 births | WB `SP.DYN.IMRT.IN` | 91% |
-| `adult_mortality` | Deaths between 15 and 60, per 1,000 people | WHO `Adult Mortality` | **38%**, 2000–2015 |
-| `health_spending` | % of GDP | WB `SH.XPD.CHEX.GD.ZS` | 63% |
-| `physicians` | Per 1,000 people | WB `SH.MED.PHYS.ZS` | 82% |
-| `clean_water` | % with basic drinking water | WB `SH.H2O.BASW.ZS` | 70% |
-| `sanitation` | % with basic sanitation | WB `SH.STA.BASS.ZS` | 69% |
-| `air_pollution` | Fine particles (PM2.5) in the air | WB `EN.ATM.PM25.MC.M3` | 90% |
+| Field | Key | Meaning | Source | Filled |
+|---|---|---|---|---|
+| `iso3` | **PK, FK** → `Country` | Country | | 100% |
+| `year` | **PK** | Year | | 100% |
+| `month` | **PK** | Month, 1 to 12 | | 100% |
+| `temperature` | | Average temperature, °C | Climate API `tas` | 100% |
+| `rainfall` | | Total rain, mm | Climate API `pr` | 100% |
 
-**`Society`** (1990–2024, 216 countries)
+### 2.5 `City` (prices from 2022, in US dollars)
 
-| Field | Meaning | Source column | Filled |
-|---|---|---|---|
-| `schooling_years` | Years of school a child can expect | WHO `Schooling` | **37%**, 2000–2015 |
-| `education_spending` | % of GDP | WB `SE.XPD.TOTL.GD.ZS` | 76% |
-| `secondary_enrolment` | Pupils as % of the age group; can pass 100 | WB `SE.SEC.ENRR` | 79% |
-| `tertiary_enrolment` | Students as % of the age group; can pass 100 | WB `SE.TER.ENRR` | 71% |
-| `homicide_rate` | Per 100,000 people | WB `VC.IHR.PSRC.P5` | 69% |
-| `women_in_parliament` | % of seats | WB `SG.GEN.PARL.ZS` | 70% |
-| `internet_users` | % of people | WB `IT.NET.USER.ZS` | 94% |
-| `electricity_access` | % of people | WB `EG.ELC.ACCS.ZS` | 93% |
+| Field | Key | Meaning | Source column | Filled |
+|---|---|---|---|---|
+| `city_id` | **PK** | Number we assign | | 100% |
+| `name` | unique with `iso3` | City name | `city` | 100% |
+| `iso3` | **FK** → `Country` | Country | `country` | 100% |
+| `rent_center` | | Monthly rent, 1 bedroom, city centre | `x48` | 77% |
+| `rent_outside` | | Monthly rent, 1 bedroom, outside the centre | `x49` | 77% |
+| `salary` | | Average monthly salary after tax | `x54` | 73% |
+| `meal` | | Cheap restaurant meal | `x1` | 93% |
+| `transport_ticket` | | One-way ticket; can be free | `x28` | 71% |
+| `utilities` | | Monthly electricity, heating, water and waste, 85 m² | `x36` | 92% |
+| `internet` | | Monthly internet, 60 Mbps or more | `x38` | 95% |
+| `enough_data` | | Whether the source had enough contributors (922 cities) | `data_quality` | 100% |
 
-Adult mortality and schooling stay although they end in 2015, because they hold the clearest errors we repair. Gini stays as an optional indicator. `physicians` has the largest share of estimated values: 2,351 of 6,227.
-
-### 2.1 What cleaning keeps
+### 2.6 What cleaning keeps
 
 | Source | Rows before | Rows kept |
 |---|---|---|
 | Happiness history | 2,363 | 2,359. Somaliland has no ISO code |
-| WHO | 2,938 | 2,933. Five rows had no usable value |
+| WHO, rows with adult mortality | 2,928 | 2,897. 31 wrong values could not be repaired |
 | World Bank, country-years | 7,560 | 7,560. Only groups such as "Arab World" are removed |
+| Climate, our countries, 1990–2024 | 91,140 | 91,140 |
+| City prices | 4,956 | 4,841. 11 are outside our countries and 104 have none of our prices |
 
-Of the 120,590 values we started with, 61 are lost and 463 are repaired. Filling short gaps adds 10,196.
+Of the 294,861 values, 288,066 are original, 449 are repaired and 6,346 are estimated.
 
-## 3. Why six tables
+## 3. Why these five tables
 
-- **Fewer?** Happiness, Economy, Health and Society share the key `(iso3, year)`, so they could be one table with 26 columns. It would be correct but hard to read, and most rows would have empty happiness columns. `Region` cannot move into `Country`, because `region → continent` would break 3NF.
-- **More?** We considered a `CleaningLog` table. We keep those records in files, so that every table describes countries and not our process.
-- **What we replaced.** Our first design had one generic `Measurement` table with one value per row. It had about 131,000 rows for the same data, but no table showed a country's data directly.
+- **Why one `CountryYear` table?** An earlier version split it into Happiness, Economy, Health and Society. All four had the same key, so most queries had to join them back together.
+- **Why 16 yearly fields and not 26?** We removed the weakest and least useful, such as Gini, which had data for only 60 countries in 2023.
+- **Fewer tables?** `Climate` has a row per month and `City` a row per city, so neither fits into `CountryYear`. `Region` cannot move into `Country`, because `region → continent` would break 3NF.
+- **More tables?** We looked at visa rules and migration. They add rows, but they do not answer "where should I live?" as directly.
+- **Is most of the data just climate?** 88% of the rows are. They give the database a realistic size and make the indexes worthwhile. The cleaning challenges are in `CountryYear` and `City`.
 
 ### 3.1 Tested before building
 
-We ran the schema from the spec in a temporary PostgreSQL 18 with all the trial data. Every row loaded, and the database rejected all seven bad changes we tried: a duplicate country-year, an unknown country, a negative GDP, a schooling value of 0, the year 1800, a happiness row without a score, and deleting a region in use.
+We ran the schema from the spec in a temporary PostgreSQL 18 with all the trial data. All 103,791 rows loaded, and the database rejected all eight bad changes we tried: a duplicate country-year, an unknown country, a negative GDP, month 13, a duplicate city, a rent of 0, a survey answer without a happiness score, and deleting a region in use.
 
-The `year` indexes cut the ranking query from 2.5 to 1.3 ms, and a filter on GDP from 0.74 to 0.11 ms. Details are in [spec section 6](spec.md#6-indexes).
+Indexes cut the ranking from 1.6 to 0.9 ms, the climate search from 6.3 to 1.4 ms, and the rent filter from 0.53 to 0.23 ms. Details are in [spec section 6](spec.md#6-indexes).
 
 ## 4. Components to build
 
@@ -132,16 +147,16 @@ etl/
     consistency.py     inclusion and functional dependencies
     errors.py          detect wrong values, repair by update or deletion
     impute.py          KNN imputation (our own code)
-    aliases.csv        the 24 manual name matches
+    aliases.csv        the 31 manual name matches
   clean.py             run the cleaning steps in order, write data/clean/ and a log
   validate.py          compare repairs with official WHO data
   load.py              create the tables and load the clean data
 sql/
   schema.sql           tables and constraints
-  indexes.sql          the year indexes
+  indexes.sql          the three indexes
   queries/             one file per query used by the application
 backend/               FastAPI: one endpoint per screen
-frontend/              React and TypeScript: five screens
+frontend/              React and TypeScript: six screens
 tests/                 cleaning functions, constraints, ranking
 docs/                  spec, design, report
 data/raw/, data/clean/ generated, not in git
@@ -175,26 +190,27 @@ Each lecture topic has its own file, so it is easy to show in the evaluation mee
 | `GET /api/trends` | Trends |
 | `GET /api/similar` | Similar countries |
 | `GET /api/search` | Search |
+| `GET /api/cities` | Cities |
 
 Each endpoint runs SQL from `sql/queries/` with parameters, which also prevents SQL injection. Calculations happen in SQL, not in Python.
 
 ### 4.3 Frontend screens
 
-Rank, Search, Compare, Trends and Similar countries. [Spec section 7](spec.md#7-what-the-system-gives-the-user) says what each one shows. We keep the styling simple, because the PDF puts data management above the interface.
+Rank, Search, Cities, Compare, Trends and Similar countries. [Spec section 7](spec.md#7-what-the-system-gives-the-user) says what each one shows. We keep the styling simple, because the PDF puts data management above the interface.
 
 ## 5. Requirements
 
 | # | The PDF asks for | How we satisfy it | State |
 |---|---|---|---|
-| 1 | Data from public online sources | 6 datasets, fetched by `download.py` | Done |
+| 1 | Data from public online sources | 8 datasets, fetched by `download.py` | Done |
 | 2 | At least one non-trivial data challenge | Four: integration, entity resolution, inconsistent values, missing values | Planned and measured |
-| 3 | Relational schema with primary keys, foreign keys, constraints | 6 tables in BCNF | Designed and tested |
+| 3 | Relational schema with primary keys, foreign keys, constraints | 5 tables in BCNF | Designed and tested |
 | 3 | Rationale for major design decisions | Section 3 here, spec section 5 | Written |
 | 4 | Implementation in a relational DBMS | PostgreSQL 18 | Not started |
-| 4 | Enough data for realistic usage | About 25,000 rows with 130,000 values | Planned and measured |
-| 4 | Indexes where beneficial | An index on `year` in each yearly table, kept because it was measured | Tested |
-| 5 | Meaningful SQL | Ranking, search, regional averages, similarity | Ranking query tested |
-| 6 | A simple application | Five screens | Not started |
+| 4 | Enough data for realistic usage | About 104,000 rows with 295,000 values | Planned and measured |
+| 4 | Indexes where beneficial | Three indexes, each kept because it was measured | Tested |
+| 5 | Meaningful SQL | Ranking, climate search, affordable cities, regional averages, similarity | First three tested |
+| 6 | A simple application | Six screens | Not started |
 | D1 | Report of up to 5 pages with 5 required parts | [report.md](report.md) | Drafting in parallel |
 | D2 | GitHub repository | This repository | Done |
 | D3 | Evaluation meeting | Question list in spec section 9 | Prepare at the end |
@@ -218,5 +234,5 @@ A step is finished only when its report section is updated in the same commit.
 ## 7. Still open
 
 - [ ] Both members approve this proposal.
-- [ ] Confirm the licenses of the WHO, World Bank and ISO data.
+- [ ] Confirm the licenses of the WHO, World Bank, climate and ISO data. The city prices are CC0 on Kaggle but were scraped from Numbeo.
 - [ ] Due date: the PDF says "TBA".
