@@ -1,0 +1,66 @@
+"""Run the whole pipeline on the real data and check what the database will require.
+
+Skipped when the raw data is missing: run python etl/download.py first.
+"""
+
+import pytest
+
+import clean
+from cleaning import sources
+
+pytestmark = pytest.mark.skipif(
+    not (sources.RAW_DIR / "climate" / "monthly.json").exists(), reason="raw data not downloaded"
+)
+
+
+@pytest.fixture(scope="module")
+def result():
+    return clean.clean()
+
+
+def test_row_and_value_counts(result):
+    """The numbers in docs/spec.md. If a source was updated, they may change."""
+    _, summary = result
+    assert summary["rows_written"] == {
+        "region": 17,
+        "country": 217,
+        "country_year": 7576,
+        "climate": 91140,
+        "city": 4841,
+    }
+    assert summary["total_values"] == 294861
+    assert summary["changes"] == {"filled": 6346, "repaired": 449, "removed": 37}
+
+
+def test_primary_keys(result):
+    tables, _ = result
+    keys = {
+        "region": ["region_id"],
+        "country": ["iso3"],
+        "country_year": ["iso3", "year"],
+        "climate": ["iso3", "year", "month"],
+        "city": ["city_id"],
+    }
+    for name, key in keys.items():
+        assert tables[name][key].notna().all(axis=None), name
+        assert not tables[name].duplicated(key).any(), name
+    assert not tables["city"].duplicated(["iso3", "name"]).any()
+
+
+def test_foreign_keys(result):
+    tables, _ = result
+    codes = set(tables["country"]["iso3"])
+    for name in ("country_year", "climate", "city"):
+        assert set(tables[name]["iso3"]) <= codes, name
+    assert set(tables["country"]["region_id"]) <= set(tables["region"]["region_id"])
+
+
+def test_known_values(result):
+    tables, _ = result
+    years = tables["country_year"].set_index(["iso3", "year"])
+    assert years.at[("RWA", 1994), "life_expectancy"] < 13  # real, must survive
+    assert years.at[("ITA", 2002), "physicians"] < 4  # was 9.34
+    assert years.loc["NAM"].shape[0] == 35  # Namibia's code "NA" is not a missing value
+    cities = tables["city"].set_index(["iso3", "name"])
+    assert ("SLB", "Honiara") in cities.index and cities["internet"].max() < 1000
+    assert (cities.loc["LUX", "transport_ticket"] == 0).any()  # free transport is kept

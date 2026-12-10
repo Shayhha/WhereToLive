@@ -1,0 +1,188 @@
+"""Clean the raw data and write one CSV per database table.
+
+    python etl/clean.py        needs data/raw/, see download.py
+
+The order matters. Names come first, because everything else needs the country code. Errors
+come before gaps, so that a wrong value is never used to fill another one.
+
+Writes to data/clean/: region, country, country_year, climate and city (.csv), and
+    name_matches.csv   every country name, its code and how it was matched
+    changes.csv        every value we repaired, filled or removed, with the original
+    summary.json       the counts used in the report
+"""
+
+import json
+from pathlib import Path
+
+import pandas as pd
+
+from cleaning import consistency, errors, impute, names, sources
+
+CLEAN_DIR = Path(__file__).resolve().parent.parent / "data" / "clean"
+CITY_FIELDS = list(sources.CITY_FIELDS.values())
+YEAR_FIELDS = [
+    *sources.HAPPINESS_FIELDS.values(),
+    "population",
+    "gdp_per_person",
+    "unemployment",
+    "inflation",
+    "life_expectancy",
+    "infant_mortality",
+    "adult_mortality",
+    "physicians",
+    "air_pollution",
+    "secondary_enrolment",
+    "homicide_rate",
+    "internet_users",
+]
+YEAR_KEY = ["iso3", "year", "field"]
+
+
+def clean_yearly(happiness, who, world_bank):
+    """Repair and fill the yearly values. Returns (values, changes)."""
+    mortality = who[who["field"] == "adult_mortality"]
+    values = pd.concat([happiness, mortality, world_bank], ignore_index=True)
+    values = consistency.keep_years(values)
+    consistency.require_unique(values, YEAR_KEY)
+
+    wrong = errors.flag_yearly(values)
+    removed, good = values[wrong], values[~wrong]
+    filled = impute.fill_years(good)
+
+    changes = removed.merge(filled, on=YEAR_KEY, how="outer", suffixes=("_old", ""))
+    changes = changes.rename(columns={"value_old": "original", "value": "new"})
+    return pd.concat([good, filled], ignore_index=True), label_changes(changes, "CountryYear")
+
+
+def clean_cities(cities):
+    """Repair and fill the city prices. Returns (cities, changes)."""
+    cities = cities.assign(name=cities["name"].map(names.clean_city_name))
+    cities = cities.sort_values(["iso3", "name"]).reset_index(drop=True)
+    consistency.require_unique(cities, ["iso3", "name"])
+
+    wrong = errors.flag_prices(cities, CITY_FIELDS)
+    original = cities.copy()
+    cities[CITY_FIELDS] = cities[CITY_FIELDS].mask(wrong)
+    filled = impute.fill_rents(cities, CITY_FIELDS)
+
+    flagged = [(city, field) for field in CITY_FIELDS for city in cities.index[wrong[field]]]
+    rows = []
+    for city, field in sorted({*flagged, *filled}):
+        rows.append(
+            {
+                "iso3": cities.at[city, "iso3"],
+                "city": cities.at[city, "name"],
+                "field": field,
+                "original": original.at[city, field],
+                "new": filled.get((city, field)),
+            }
+        )
+    for (city, field), value in filled.items():
+        cities.at[city, field] = value
+
+    cities = cities[cities[CITY_FIELDS].notna().any(axis=1)]  # no price at all: nothing to show
+    return cities, label_changes(pd.DataFrame(rows), "City")
+
+
+def label_changes(changes, table):
+    """repaired: wrong, then filled. removed: wrong, left empty. filled: was missing."""
+    action = pd.Series("repaired", index=changes.index)
+    action[changes["original"].isna()] = "filled"
+    action[changes["new"].isna()] = "removed"
+    return changes.assign(table=table, action=action)
+
+
+def clean():
+    """Run every step. Returns {file name: table} and the summary."""
+    # 1. Read
+    iso = sources.read_iso()
+    happiness, who, cities = sources.read_happiness(), sources.read_who(), sources.read_cities()
+    world_bank, climate = sources.read_world_bank(), sources.read_climate()
+    climate["iso3"] = climate["iso3"].replace("KSV", "XKX")  # this source's code for Kosovo
+    rows_read = {
+        "happiness": happiness.groupby(["country", "year"]).ngroups,
+        "who_adult_mortality": int((who["field"] == "adult_mortality").sum()),
+        "cities": len(cities),
+    }
+
+    # 2. Names
+    spellings = {*happiness["country"], *who["country"], *cities["country"]}
+    spellings |= sources.read_extra_happiness_names()
+    matches = names.match_names(spellings, iso, names.read_aliases())
+    names.require_all_matched(matches)
+    happiness, who, cities = (names.add_codes(t, matches) for t in (happiness, who, cities))
+
+    # 3. Consistency. Our countries are those with at least one yearly value.
+    countries = consistency.complete_countries(iso)
+    world_bank, groups = consistency.keep_known_countries(world_bank, countries["iso3"])
+    shared, conflicts = consistency.compare_sources(
+        world_bank[world_bank["field"] == "life_expectancy"],
+        who[who["field"] == "life_expectancy"],
+        limit=3,
+    )
+
+    # 4 and 5. Errors and gaps
+    yearly, yearly_changes = clean_yearly(happiness, who, world_bank)
+    countries = countries[countries["iso3"].isin(yearly["iso3"])]
+    climate, other_places = consistency.keep_known_countries(climate, countries["iso3"])
+    climate = consistency.keep_years(climate)
+    consistency.require_unique(climate, ["iso3", "year", "month"])
+    if climate.isna().any(axis=None):
+        raise ValueError("The climate data has gaps, which this pipeline does not handle.")
+    cities, _ = consistency.keep_known_countries(cities, countries["iso3"])
+    rows_read["cities_in_scope"] = len(cities)
+    cities, city_changes = clean_cities(cities)
+
+    # 6. One table per database table
+    country_year = yearly.pivot(index=["iso3", "year"], columns="field", values="value")
+    country_year = country_year[YEAR_FIELDS].reset_index()
+    country_year["population"] = country_year["population"].round().astype("Int64")
+    cities = cities[["name", "iso3", *CITY_FIELDS, "enough_data"]]
+    cities.insert(0, "city_id", range(1, len(cities) + 1))
+    regions = consistency.region_table(countries)
+    tables = {
+        "region": regions,
+        "country": consistency.country_table(countries, regions),
+        "country_year": country_year,
+        "climate": climate.sort_values(["iso3", "year", "month"]),
+        "city": cities,
+    }
+    changes = pd.concat([yearly_changes, city_changes], ignore_index=True)
+    changes["year"] = changes["year"].astype("Int64")
+    columns = ["table", "iso3", "year", "city", "field", "action", "original", "new"]
+    changes = changes[columns].sort_values(["table", "field", "iso3", "year", "city"])
+
+    values = (
+        int(country_year[YEAR_FIELDS].notna().sum().sum())
+        + 2 * len(climate)
+        + int(cities[CITY_FIELDS].notna().sum().sum())
+    )
+    actions = {key: int(n) for key, n in changes["action"].value_counts().items()}
+    summary = {
+        "rows_read": rows_read,
+        "rows_written": {name: len(table) for name, table in tables.items()},
+        "total_rows": sum(len(table) for table in tables.values()),
+        "total_values": values,
+        "original_values": values - actions["repaired"] - actions["filled"],
+        "changes": actions,
+        "names": {key: int(n) for key, n in matches["method"].value_counts().items()},
+        "world_bank_groups_removed": len(groups),
+        "climate_places_removed": len(other_places),
+        "life_expectancy_shared": shared,
+        "life_expectancy_conflicts": conflicts,
+    }
+    return {**tables, "name_matches": matches, "changes": changes}, summary
+
+
+def main():
+    tables, summary = clean()
+    CLEAN_DIR.mkdir(parents=True, exist_ok=True)
+    for name, table in tables.items():
+        table.to_csv(CLEAN_DIR / f"{name}.csv", index=False, encoding="utf-8")
+    (CLEAN_DIR / "summary.json").write_text(json.dumps(summary, indent=2), "utf-8")
+    print(json.dumps(summary, indent=2))
+    print(f"\nClean data is in {CLEAN_DIR}")
+
+
+if __name__ == "__main__":
+    main()

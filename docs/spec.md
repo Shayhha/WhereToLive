@@ -1,9 +1,9 @@
 # WhereToLive: project spec
 
-**Status:** draft for review by both team members. The download script works; nothing else is built yet. See also the [design proposal](design.md).
+**Status:** draft for review by both team members. The download script and the cleaning pipeline work; the database and the application are not built yet. See also the [design proposal](design.md).
 **Last updated:** 2026-12-10
 
-The numbers here come from a throwaway trial run on the downloaded files. The real pipeline must reproduce them, and its output replaces them if they differ.
+The cleaning numbers come from `python etl/clean.py` and `python etl/validate.py`. Comparisons with methods we did not choose, the life expectancy check in 4.3, the selection bias figures in 4.6, the climate check in 4.7 and the index timings come from earlier trial runs on the same files.
 
 ## 1. What we are building
 
@@ -143,7 +143,7 @@ This section first gives the plan: what each dataset needs and in which order we
 |---|---|---|---|
 | 1. Happiness history | Not UTF-8, country names only, 4 Somaliland rows, a few missing answers | Read as Latin-1, match names, remove Somaliland, fill 101 answers | 2,363 → 2,359 |
 | 2. WHO (Kaggle) | Country names only, spaces in column names, 479 values with lost digits, unreliable columns | Keep only adult mortality, match names, repair 448 values, empty 31 | 2,928 with a value → 2,897 |
-| 3. World Bank | One column per year, 4 header lines, 50 groups such as "Arab World", gaps, one wrong value | Turn years into rows, remove groups, keep 1990–2024, fill 5,925 gaps, repair 1 value | 7,560 country-years → 7,560 |
+| 3. World Bank | One column per year, 4 header lines, 49 groups such as "Arab World", gaps, one wrong value | Turn years into rows, remove groups, keep 1990–2024, fill 5,925 gaps, repair 1 value | 7,560 country-years → 7,560 |
 | 4. ISO list | Kosovo missing, Taiwan without a region, Namibia's code `NA` read as missing | Add Kosovo, set Taiwan's region, turn off the `NA` rule | 249 → 217 countries with data |
 | 5. Happiness 2015–2019 | A different column name for the country in some years | Read names only | not loaded |
 | 6. Official WHO | None | Compare with our repairs | not loaded |
@@ -155,7 +155,7 @@ This section first gives the plan: what each dataset needs and in which order we
 | Step | File | What it does | Lecture topic | How we know it worked |
 |---|---|---|---|---|
 | 1. Read | `sources.py` | Reads each raw file into rows with the same shape | Data integration | Row counts match the table above |
-| 2. Names | `names.py`, `similarity.py`, `aliases.csv` | Gives every row an ISO code | Entity resolution | 263 names: 201 + 16 + 7 + 31 + 4 matched, 4 excluded |
+| 2. Names | `names.py`, `similarity.py`, `aliases.csv` | Gives every row an ISO code | Entity resolution | 260 names: 198 + 16 + 7 + 31 + 4 matched, 4 excluded |
 | 3. Consistency | `consistency.py` | Removes rows that are not our countries, and keeps one source per value | Inclusion and functional dependencies, deletion repair | Every code exists in `Country`, and no key appears twice |
 | 4. Errors | `errors.py` | Finds wrong values and empties them | Outliers, update repair | 486 flagged |
 | 5. Gaps | `impute.py` | Fills gaps and emptied values where this is accurate enough | Missing values, KNN | 449 repaired and 6,346 filled |
@@ -171,17 +171,29 @@ This section first gives the plan: what each dataset needs and in which order we
 | `changes.csv` | Every value we repaired, filled or removed, with the original |
 | `summary.json` | All counts, used by the report |
 
-**Tests.** Each cleaning function gets a small test with a case from the real data: "Iran" must not match "Iraq", "Falkland Islands" must not match "Åland Islands", the 3 in 316, **3**, 295 must be flagged, Rwanda's 12.2 must be kept, a free bus ticket must be kept, and a gap with no year within 3 years must stay empty. One more test compares the final counts with the trial numbers above.
+**Tests.** Each cleaning function gets a small test with a case from the real data: "Iran" must not match "Iraq", "Falkland Islands" must not match "Åland Islands", the 3 in 316, **3**, 295 must be flagged, Rwanda's 12.2 must be kept, a free bus ticket must be kept, and a gap with no year within 3 years must stay empty. More tests run the whole pipeline on the real data. They check the counts above, the primary and foreign keys, and a few known values. All 26 tests pass.
+
+**How to run it**
+
+```
+pip install -r requirements.txt
+python etl/download.py
+python etl/clean.py
+python etl/validate.py
+python -m pytest
+```
+
+Cleaning takes about 4 seconds. If a source changes, or a new country name appears, the pipeline stops and says what to fix instead of dropping rows silently.
 
 ### 4.1 Entity resolution: country names
 
-**Problem.** The happiness, WHO and city files contain 263 different spellings. "South Korea", "Republic of Korea" and "Korea, Republic of" are one country.
+**Problem.** The happiness, WHO and city files contain 260 different spellings with data we use. "South Korea", "Republic of Korea" and "Korea, Republic of" are one country.
 
 **Method.** Each step only sees the names the previous one could not resolve.
 
 | Step | What it does | Names resolved |
 |---|---|---|
-| 1. Exact | Same text as the ISO name | 201 |
+| 1. Exact | Same text as the ISO name | 198 |
 | 2. Normalise | Lowercase, remove accents and punctuation | 16 |
 | 3. Sort words | "Republic of Korea" and "Korea, Republic of" become equal | 7 |
 | 4. Manual alias list | Written by hand, reviewed by both of us | 31 |
@@ -202,7 +214,7 @@ This section first gives the plan: what each dataset needs and in which order we
 
 ### 4.2 Inclusion dependency: rows that are not countries
 
-**Problem.** Every `iso3` in the data tables must exist in `Country`, for example `CountryYear[iso3] ⊆ Country[iso3]`. The World Bank files contain 50 groups such as "Arab World" and "High income". The climate file has 29 codes for places outside our 217 countries.
+**Problem.** Every `iso3` in the data tables must exist in `Country`, for example `CountryYear[iso3] ⊆ Country[iso3]`. The World Bank files contain 49 groups with data, such as "Arab World" and "High income". The climate file has 29 codes for places outside our 217 countries.
 
 **Decision.** Deletion-based repair. Groups are not countries, so there is nothing to correct.
 
@@ -279,7 +291,7 @@ Zeros are also kept where they are possible, such as no internet users in 1990. 
 - With no neighbour in range, the value stays missing.
 - Filled values are never used as neighbours for other gaps.
 
-**Why these neighbours?** We hid 10% of known values and measured the average error of each method on the same hidden values:
+**Why these neighbours?** In the trial we hid 10% of known values and measured the average error of each method on the same hidden values:
 
 | Method | Internet users (%) | Unemployment (%) |
 |---|---|---|
@@ -293,7 +305,7 @@ Real gaps often last several years, so we repeated the test while hiding 3-year 
 **When we do not impute**
 - **Happiness score.** It is the main thing users compare, so it is always a real survey result.
 - **A survey indicator in a year without a survey.** We only fill a question missing from a survey that took place.
-- **Inflation.** The method is unreliable here: its error is 74% of the error from simply using the mean. For every indicator we do impute, the figure is 42% or less.
+- **Inflation.** The method is unreliable here: its error is 70% of the error from simply using the mean. For every indicator we do impute, the figure is 46% or less.
 - **Years before an indicator's first year or after its last.**
 
 **Result per indicator.** "Missing" counts all 217 countries over the indicator's own years. "Error" is the average error with 3-year blocks hidden.
@@ -301,19 +313,19 @@ Real gaps often last several years, so we repeated the test while hiding 3-year 
 | Indicator | Original | Repaired | Imputed | Missing | Error | Error of the mean |
 |---|---|---|---|---|---|---|
 | Happiness score | 2,359 | 0 | 0 | 1,764 | not imputed | |
-| Social support | 2,346 | 0 | 12 | 1,765 | 0.037 | 0.092 |
-| Freedom | 2,323 | 0 | 33 | 1,767 | 0.049 | 0.117 |
-| Corruption | 2,234 | 0 | 56 | 1,833 | 0.045 | 0.151 |
-| GDP per person | 6,792 | 0 | 46 | 757 | 1,101 | 18,144 |
-| Unemployment | 6,315 | 0 | 9 | 1,054 | 0.90 | 4.63 |
+| Social support | 2,346 | 0 | 12 | 1,765 | 0.034 | 0.101 |
+| Freedom | 2,323 | 0 | 33 | 1,767 | 0.050 | 0.107 |
+| Corruption | 2,234 | 0 | 56 | 1,833 | 0.047 | 0.128 |
+| GDP per person | 6,792 | 0 | 46 | 757 | 973 | 17,714 |
+| Unemployment | 6,315 | 0 | 9 | 1,054 | 0.87 | 5.0 |
 | Inflation | 6,024 | 0 | 0 | 1,571 | not imputed | |
 | Life expectancy | 7,560 | 0 | 0 | 35 | no gaps in range | |
 | Infant mortality | 6,860 | 0 | 0 | 735 | no gaps in range | |
-| Physicians | 3,875 | 1 | 2,351 | 1,151 | 0.12 | 1.31 |
-| Adult mortality | 2,449 | 448 | 0 | 575 | 8.1 | 95.7 |
-| Secondary enrolment | 4,395 | 0 | 1,533 | 1,667 | 3.2 | 24.4 |
-| Homicides | 4,061 | 0 | 1,101 | 2,216 | 1.5 | 8.1 |
-| Internet users | 6,214 | 0 | 885 | 496 | 3.0 | 29.5 |
+| Physicians | 3,875 | 1 | 2,351 | 1,151 | 0.115 | 1.30 |
+| Adult mortality | 2,449 | 448 | 0 | 575 | 8.9 | 93.7 |
+| Secondary enrolment | 4,395 | 0 | 1,533 | 1,667 | 3.2 | 25.5 |
+| Homicides | 4,061 | 0 | 1,101 | 2,216 | 1.32 | 7.5 |
+| Internet users | 6,214 | 0 | 885 | 496 | 2.93 | 28.0 |
 | Air pollution | 6,800 | 0 | 0 | 578 | no gaps in range | |
 | Population | 7,560 | 0 | 0 | 35 | no gaps in range | |
 | **Total: 84,642** | **78,167** | **449** | **6,026** | | | |
@@ -326,8 +338,8 @@ We hid 300 known rents at a time, five times over, and measured the errors:
 
 | Rent | KNN | Country median | Overall mean |
 |---|---|---|---|
-| In the centre | **$152** (17% off) | $220 (27% off) | $462 |
-| Outside the centre | **$114** (16% off) | $177 (27% off) | $392 |
+| In the centre | **$145** (17% off) | $210 (26% off) | $462 |
+| Outside the centre | **$113** (17% off) | $167 (26% off) | $389 |
 
 "% off" is the median error relative to the true rent.
 
@@ -642,9 +654,9 @@ After each step we update [report.md](report.md) in the same commit.
 
 | Step | Output | Report section |
 |---|---|---|
-| 1. Datasets and cleaning plan | This spec | Data sources, challenges (drafted) |
+| 1. Datasets and cleaning plan (done) | This spec | Data sources, challenges (drafted) |
 | 2. Schema | `sql/schema.sql` | Database design |
-| 3. Cleaning pipeline | Download script, cleaning code, log, tests | Challenges: final numbers |
+| 3. Cleaning pipeline (done) | Download script, cleaning code, log, tests | Challenges: final numbers |
 | 4. Load and index | Filled database, `EXPLAIN` results | Design: indexes |
 | 5. Queries and backend | SQL files, API | Representative queries |
 | 6. Frontend | The six screens | Application overview, screenshot |

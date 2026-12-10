@@ -6,7 +6,7 @@
 > |---|---|
 > | 1. Application overview | Planned features only; update when the app exists |
 > | 2. Data sources | Drafted with links; two licenses unclear |
-> | 3. Data management challenges | Drafted with trial numbers; replace with the pipeline's log |
+> | 3. Data management challenges | Written, with numbers from the cleaning pipeline |
 > | 4. Database design | Drafted; ER diagram image to add, index results to measure again |
 > | 5. Representative SQL queries | Not started |
 >
@@ -45,19 +45,19 @@ The cleaning runs in a fixed order: match names, remove rows that are not countr
 |---|---|---|
 | Happiness history | Country names, a few missing answers | 2,363 → 2,359 |
 | WHO (Kaggle) | Country names, 479 values with lost digits | 2,928 → 2,897 |
-| World Bank | 50 groups mixed with countries, gaps | 7,560 → 7,560 |
+| World Bank | 49 groups mixed with countries, gaps | 7,560 → 7,560 |
 | Climate | Different code for Kosovo, 29 places out of scope | 91,140 → 91,140 |
 | City prices | Country names, impossible prices, gaps | 4,956 → 4,841 |
 
 ### 3.1 Entity resolution
 
-The happiness, WHO and city files contain 263 spellings of country names. We matched them to ISO codes in stages: exact text (201), normalised text (16), sorted words (7), a manual list (31), and 3-gram Jaccard similarity of at least 0.45 (4). Four spellings of territories without an ISO code were excluded.
+The happiness, WHO and city files contain 260 spellings of country names. We matched them to ISO codes in stages: exact text (198), normalised text (16), sorted words (7), a manual list (31), and 3-gram Jaccard similarity of at least 0.45 (4). Four spellings of territories without an ISO code were excluded.
 
 String similarity alone was unsafe. "Iran" is one edit from "Iraq", and Jaccard matches "Falkland Islands" to "Åland Islands" (0.62) more strongly than "United States" to its full name (0.50). No threshold separates the two, so the manual list runs before Jaccard. It is also needed for names such as "Ivory Coast", which shares too few letters with "Côte d'Ivoire".
 
 ### 3.2 Inconsistent data
 
-- **Inclusion dependency.** The World Bank files mix countries with 50 groups such as "Arab World". These violate the inclusion dependency from each data table to `Country[iso3]` and were deleted.
+- **Inclusion dependency.** The World Bank files mix countries with 49 groups such as "Arab World". These violate the inclusion dependency from each data table to `Country[iso3]` and were deleted.
 - **Functional dependency.** `country, year → life expectancy` is violated between sources: WHO and World Bank values differ by more than 3 years in 420 of 2,928 pairs. We kept the World Bank value, which is closer to the official WHO figures (average difference 1.24 years, against 1.82).
 - **Erroneous values.** Some adult mortality values have lost digits, for example 316, 3, 295 in consecutive years. We flagged values below a third of the country's median. For city prices we flagged values more than 10 times away from the country's median, with a wider limit for countries with few cities. This caught internet for $485,992 a month. Of 486 flagged values, 449 were repaired by update, keeping the original. The other 37 could not be filled reliably and were left empty.
 
@@ -75,9 +75,9 @@ We used KNN imputation. For yearly values, the neighbours are the same country's
 | KNN on GDP, life expectancy and year | 5.0 | 3.28 |
 | **KNN on the same country's nearest years** | **1.9** | **0.55** |
 
-When whole 3-year blocks were hidden, the errors rose to 3.0 and 0.90. This filled 6,026 yearly values, 7.1% of them. We did not impute happiness scores or inflation, where the method was barely better than the mean.
+When whole 3-year blocks were hidden, the errors rose to 2.9 and 0.87. This filled 6,026 yearly values, 7.1% of them. We did not impute happiness scores or inflation, where the method was barely better than the mean.
 
-For city rents, the neighbours are the 5 closest cities of the same country, by Euclidean distance over the other prices. This was about 17% off, against 27% for the country median. When a city had no rent and no salary at all, KNN was no better than the median, so we fill a rent only if the city's other rent is known (320 values). All other gaps were left empty.
+For city rents, the neighbours are the 5 closest cities of the same country, by Euclidean distance over the other prices. This was about 17% off, against 26% for the country median. When a city had no rent and no salary at all, KNN was no better than the median, so we fill a rent only if the city's other rent is known (320 values). All other gaps were left empty.
 
 53 of the 217 countries have no happiness score in any year. We tested estimating them with KNN on GDP, life expectancy, unemployment and internet use. The average error was 0.55 points, but the typical ranking error was 14 places, so we left them empty and made happiness an optional indicator.
 

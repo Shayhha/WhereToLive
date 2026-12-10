@@ -4,7 +4,7 @@
 
 The project is a database application built on real-world public data. The focus is on **data cleaning and integration**, a **valid relational schema** (primary keys, foreign keys, constraints, normal forms), **indexes** and **meaningful SQL**. The UI is kept simple.
 
-**Status:** we chose 🌍 **WhereToLive**, an application that helps decide where to live, using country, climate and city data. The datasets are chosen and the design is ready for review. The download script works; the rest is not built yet.
+**Status:** we chose 🌍 **WhereToLive**, an application that helps decide where to live, using country, climate and city data. The design is ready for review. Downloading and cleaning the data work; the database and the application are not built yet.
 
 - [docs/design.md](docs/design.md): **start here.** What each table means, the parts to build, and how we satisfy the requirements
 - [docs/spec.md](docs/spec.md): datasets, every cleaning decision with its evidence, SQL schema and ranking formula
@@ -53,13 +53,17 @@ For each idea:
 
 It also has a summary of the course requirements and a side-by-side comparison table.
 
-## Get the data
+## Get and clean the data
 
 ```
+pip install -r requirements.txt
 python etl/download.py
+python etl/clean.py
+python etl/validate.py
+python -m pytest
 ```
 
-This fetches all datasets into `data/raw/` (about 32 MB). It needs Python 3 and no Kaggle account.
+`download.py` fetches all datasets into `data/raw/` (about 32 MB) and needs no Kaggle account. `clean.py` writes one CSV per table into `data/clean/`, plus a list of every change. `validate.py` measures how accurate the cleaning is.
 
 ## Tech stack
 
@@ -69,5 +73,6 @@ PostgreSQL 18 · Python (pandas) for cleaning · FastAPI backend with handwritte
 
 - [x] Pick an idea
 - [x] Choose the datasets and measure their problems
+- [x] Write and test the cleaning pipeline
 - [ ] Both team members review the design
 - [ ] Follow the [work order](docs/spec.md#10-work-order)

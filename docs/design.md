@@ -142,15 +142,15 @@ Indexes cut the ranking from 1.6 to 0.9 ms, the climate search from 6.3 to 1.4 m
 etl/
   download.py          fetch raw datasets                       DONE
   cleaning/
-    sources.py         read every raw file into the same shape
-    names.py           entity resolution: country names
-    similarity.py      3-grams, Jaccard, Levenshtein (our own code)
-    consistency.py     inclusion and functional dependencies
-    errors.py          detect wrong values, repair by update or deletion
-    impute.py          KNN imputation (our own code)
-    aliases.csv        the 31 manual name matches
-  clean.py             run the cleaning steps in order, write data/clean/ and a log
-  validate.py          compare repairs with official WHO data
+    sources.py         read every raw file into the same shape   DONE
+    names.py           entity resolution: country names   DONE
+    similarity.py      3-grams, Jaccard, Levenshtein (our own code)   DONE
+    consistency.py     inclusion and functional dependencies   DONE
+    errors.py          detect wrong values, repair by update or deletion   DONE
+    impute.py          KNN imputation (our own code)   DONE
+    aliases.csv        the 31 manual name matches   DONE
+  clean.py             run the cleaning steps in order, write data/clean/ and a log   DONE
+  validate.py          compare repairs with official WHO data   DONE
   load.py              create the tables and load the clean data
 sql/
   schema.sql           tables and constraints
@@ -180,7 +180,8 @@ Each lecture topic has its own file, so it is easy to show in the evaluation mee
 - one CSV per table, ready to load;
 - `name_matches.csv`: every name, its country and how it was matched;
 - `changes.csv`: every repaired or filled value, with the original;
-- `summary.json`: the counts used in the report.
+- `summary.json`: the counts used in the report;
+- `validation.json`: how accurate the repairs and estimates are, from `validate.py`.
 
 ### 4.2 Backend endpoints
 
@@ -205,11 +206,11 @@ Rank, Search, Cities, Compare, Trends and Similar countries. [Spec section 7](sp
 | # | The PDF asks for | How we satisfy it | State |
 |---|---|---|---|
 | 1 | Data from public online sources | 8 datasets, fetched by `download.py` | Done |
-| 2 | At least one non-trivial data challenge | Four: integration, entity resolution, inconsistent values, missing values | Planned and measured |
+| 2 | At least one non-trivial data challenge | Four: integration, entity resolution, inconsistent values, missing values | Cleaning done |
 | 3 | Relational schema with primary keys, foreign keys, constraints | 5 tables in BCNF | Designed and tested |
 | 3 | Rationale for major design decisions | Section 3 here, spec section 5 | Written |
 | 4 | Implementation in a relational DBMS | PostgreSQL 18 | Not started |
-| 4 | Enough data for realistic usage | About 104,000 rows with 295,000 values | Planned and measured |
+| 4 | Enough data for realistic usage | About 104,000 rows with 295,000 values | Clean data ready |
 | 4 | Indexes where beneficial | Three indexes, each kept because it was measured | Tested |
 | 5 | Meaningful SQL | Ranking, climate search, affordable cities, regional averages, similarity | First three tested |
 | 6 | A simple application | Six screens | Not started |
