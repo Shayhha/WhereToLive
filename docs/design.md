@@ -142,6 +142,7 @@ Indexes cut the ranking from 1.6 to 0.9 ms, the climate search from 6.3 to 1.4 m
 etl/
   download.py          fetch raw datasets                       DONE
   cleaning/
+    sources.py         read every raw file into the same shape
     names.py           entity resolution: country names
     similarity.py      3-grams, Jaccard, Levenshtein (our own code)
     consistency.py     inclusion and functional dependencies
@@ -164,10 +165,11 @@ data/raw/, data/clean/ generated, not in git
 
 ### 4.1 Cleaning files
 
-Each lecture topic has its own file, so it is easy to show in the evaluation meeting.
+Each lecture topic has its own file, so it is easy to show in the evaluation meeting. [Spec section 4.0](spec.md#40-cleaning-plan) lists what each dataset needs, the order of the steps and the expected result of each.
 
 | File | Input → output | Lecture topic |
 |---|---|---|
+| `sources.py` | Raw files → rows with the same shape | Data integration |
 | `similarity.py` | Two strings → similarity or distance | Q-grams, Jaccard, edit distance |
 | `names.py` | Raw names → ISO codes and match method | Entity resolution |
 | `consistency.py` | Values → values that satisfy the dependencies | Inclusion and functional dependencies, deletion repair |
@@ -234,5 +236,5 @@ A step is finished only when its report section is updated in the same commit.
 ## 7. Still open
 
 - [ ] Both members approve this proposal.
-- [ ] Confirm the licenses of the WHO, World Bank, climate and ISO data. The city prices are CC0 on Kaggle but were scraped from Numbeo.
+- [ ] Two licenses are unclear: the Kaggle WHO file, and the city prices, which were scraped from Numbeo. See [spec section 3](spec.md#3-datasets).
 - [ ] Due date: the PDF says "TBA".

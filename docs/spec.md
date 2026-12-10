@@ -34,16 +34,37 @@ A web application that helps a user decide where to live. The user decides what 
 
 We use **8 datasets**. Five supply the values in the database, two help with names and regions, and one is only an answer key for checking our cleaning.
 
-| # | Dataset | Role | Size | License |
+| # | Dataset and link | We use it for | Size | License |
 |---|---|---|---|---|
-| 1 | World Happiness Report history, 2005–2023 (Kaggle `jainaru/world-happiness-report-2024-yearly-updated`) | Values: happiness and 3 survey indicators | 2,363 rows, 165 country names | CC0 |
-| 2 | WHO Life Expectancy, 2000–2015 (Kaggle `kumarajarshi/life-expectancy-who`) | Values: adult mortality | 2,938 rows, 193 countries | "Other"; no clear terms found |
-| 3 | World Bank indicators (11 CSV files from the World Bank API) | Values: 11 indicators on economy, health, education, safety and internet use | 266 rows per file, one column per year | To confirm before submission |
-| 4 | ISO 3166 country list (GitHub `lukes/ISO-3166-Countries-with-Regional-Codes`) | Reference: codes, names, regions | 249 countries | To confirm before submission |
-| 5 | Yearly happiness reports, 2015–2019 (Kaggle `unsdsn/world-happiness`) | Extra country-name spellings only | 5 files, 155–158 rows each | CC0 |
-| 6 | Official WHO adult mortality and life expectancy (WHO GHO API, `WHOSIS_000004` and `WHOSIS_000001`) | Answer key only, never loaded | 4,440 country rows each, 2000–2023 | To confirm before submission |
-| 7 | Monthly climate per country (World Bank Climate Knowledge Portal API, based on CRU TS 4.10) | Values: temperature, rain | 246 country codes, every month 1901–2025 | To confirm before submission |
-| 8 | Global Cost of Living (Kaggle `mvieira101/global-cost-of-living`, file `cost-of-living_v2.csv`) | Values: 7 prices per city | 4,956 cities, 215 country names | CC0 on Kaggle, but the data was scraped from Numbeo |
+| 1 | [World Happiness Report history](https://www.kaggle.com/datasets/jainaru/world-happiness-report-2024-yearly-updated), Kaggle | `CountryYear`: happiness and 3 survey answers | 2,363 rows, 2005–2023 | CC0 |
+| 2 | [Life Expectancy (WHO)](https://www.kaggle.com/datasets/kumarajarshi/life-expectancy-who), Kaggle | `CountryYear`: adult mortality | 2,938 rows, 2000–2015 | "Other"; no clear terms found |
+| 3 | [World Bank indicators](https://data.worldbank.org/), 11 files from the [API](https://api.worldbank.org/v2/) | `CountryYear`: 11 indicators, listed below | 266 rows per file, one column per year, 1960–2025 | [CC BY 4.0](https://www.worldbank.org/en/about/legal/terms-of-use-for-datasets) |
+| 4 | [ISO 3166 country list](https://github.com/lukes/ISO-3166-Countries-with-Regional-Codes), GitHub | `Region`, `Country`: codes, names, regions | 249 rows | CC BY-SA 4.0 |
+| 5 | [World Happiness Report 2015–2019](https://www.kaggle.com/datasets/unsdsn/world-happiness), Kaggle | Extra country-name spellings only | 5 files, 155–158 rows each | CC0 |
+| 6 | [WHO Global Health Observatory](https://www.who.int/data/gho), official [API](https://www.who.int/data/gho/info/gho-odata-api) (`WHOSIS_000004`, `WHOSIS_000001`) | Answer key for our repairs, never loaded | 4,440 country rows each, 2000–2023 | [WHO terms](https://www.who.int/about/policies/publishing/data-policy/terms-and-conditions) |
+| 7 | [Climate Knowledge Portal](https://climateknowledgeportal.worldbank.org/), World Bank API, based on [CRU TS 4.10](https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.10/) | `Climate`: temperature, rain | 246 country codes, every month 1901–2025 | World Bank open data; CRU TS is under the Open Government Licence |
+| 8 | [Global Cost of Living](https://www.kaggle.com/datasets/mvieira101/global-cost-of-living), Kaggle, file `cost-of-living_v2.csv` | `City`: 7 prices | 4,956 cities, 2022 | CC0 on Kaggle, but scraped from [Numbeo](https://www.numbeo.com) |
+
+**The 11 World Bank indicators.** All are marked CC BY 4.0. The World Bank collects them from other organisations, named in the last column.
+
+| Our field | Code and link | What it is | Original source |
+|---|---|---|---|
+| `gdp_per_person` | [NY.GDP.PCAP.PP.KD](https://data.worldbank.org/indicator/NY.GDP.PCAP.PP.KD) | GDP per person, PPP, constant 2021 dollars | International Comparison Program, World Bank |
+| `unemployment` | [SL.UEM.TOTL.ZS](https://data.worldbank.org/indicator/SL.UEM.TOTL.ZS) | Unemployment, % of workforce | International Labour Organization |
+| `inflation` | [FP.CPI.TOTL.ZG](https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG) | Inflation, % per year | International Monetary Fund |
+| `life_expectancy` | [SP.DYN.LE00.IN](https://data.worldbank.org/indicator/SP.DYN.LE00.IN) | Life expectancy at birth | UN World Population Prospects |
+| `infant_mortality` | [SP.DYN.IMRT.IN](https://data.worldbank.org/indicator/SP.DYN.IMRT.IN) | Infant deaths per 1,000 births | UN child mortality group (UNICEF) |
+| `physicians` | [SH.MED.PHYS.ZS](https://data.worldbank.org/indicator/SH.MED.PHYS.ZS) | Physicians per 1,000 people | World Health Organization, OECD |
+| `secondary_enrolment` | [SE.SEC.ENRR](https://data.worldbank.org/indicator/SE.SEC.ENRR) | Secondary enrolment, % gross | UNESCO |
+| `homicide_rate` | [VC.IHR.PSRC.P5](https://data.worldbank.org/indicator/VC.IHR.PSRC.P5) | Homicides per 100,000 people | UN Office on Drugs and Crime |
+| `internet_users` | [IT.NET.USER.ZS](https://data.worldbank.org/indicator/IT.NET.USER.ZS) | Internet users, % of people | International Telecommunication Union |
+| `air_pollution` | [EN.ATM.PM25.MC.M3](https://data.worldbank.org/indicator/EN.ATM.PM25.MC.M3) | PM2.5 air pollution | Global Burden of Disease Study 2023 |
+| `population` | [SP.POP.TOTL](https://data.worldbank.org/indicator/SP.POP.TOTL) | Population | UN World Population Prospects |
+
+**What the licenses ask of us**
+- **World Bank, CRU TS and the ISO list:** name the source. The report does this in its data table.
+- **WHO (6):** its terms allow use for public health purposes and do not allow changing the data without permission. We only compare our repairs with it, and we do not publish or load it.
+- **Still unclear:** the Kaggle WHO file (2) has no clear license, and the city prices (8) come from Numbeo even though Kaggle marks them CC0. We name both sources and keep all raw files out of git.
 
 Raw files stay out of git. Run `python etl/download.py` to fetch them. World Bank files are updated over time, so the script records the date and a checksum of every file in `data/raw/manifest.json`. If the counts in this spec stop matching, compare the manifests first.
 
@@ -112,7 +133,45 @@ The PDF asks for "enough data to demonstrate realistic usage" and gives no numbe
 
 ## 4. Cleaning decisions
 
-The steps run in this order. Each writes its counts to a log that feeds the report.
+This section first gives the plan: what each dataset needs and in which order we do it. Sections 4.1 to 4.7 then explain each decision with its evidence.
+
+### 4.0 Cleaning plan
+
+**What each dataset needs**
+
+| Dataset | Problems found | What we do | Rows before → after |
+|---|---|---|---|
+| 1. Happiness history | Not UTF-8, country names only, 4 Somaliland rows, a few missing answers | Read as Latin-1, match names, remove Somaliland, fill 101 answers | 2,363 → 2,359 |
+| 2. WHO (Kaggle) | Country names only, spaces in column names, 479 values with lost digits, unreliable columns | Keep only adult mortality, match names, repair 448 values, empty 31 | 2,928 with a value → 2,897 |
+| 3. World Bank | One column per year, 4 header lines, 50 groups such as "Arab World", gaps, one wrong value | Turn years into rows, remove groups, keep 1990–2024, fill 5,925 gaps, repair 1 value | 7,560 country-years → 7,560 |
+| 4. ISO list | Kosovo missing, Taiwan without a region, Namibia's code `NA` read as missing | Add Kosovo, set Taiwan's region, turn off the `NA` rule | 249 → 217 countries with data |
+| 5. Happiness 2015–2019 | A different column name for the country in some years | Read names only | not loaded |
+| 6. Official WHO | None | Compare with our repairs | not loaded |
+| 7. Climate | Nested JSON, Kosovo as `KSV`, 29 places outside our countries | Turn into rows, change the code, remove the 29, keep 1990–2024 | 91,140 → 91,140 for our countries |
+| 8. City prices | Country names only, "nan" text, 6 impossible prices, gaps, marks in 16 city names | Match names, empty 6 prices, fill 320 rents, fix names, remove cities with no price | 4,956 → 4,841 |
+
+**The steps, in order.** The order matters. Names come first because everything else needs the country code, and errors come before gaps so that a wrong value is never used to fill another.
+
+| Step | File | What it does | Lecture topic | How we know it worked |
+|---|---|---|---|---|
+| 1. Read | `sources.py` | Reads each raw file into rows with the same shape | Data integration | Row counts match the table above |
+| 2. Names | `names.py`, `similarity.py`, `aliases.csv` | Gives every row an ISO code | Entity resolution | 263 names: 201 + 16 + 7 + 31 + 4 matched, 4 excluded |
+| 3. Consistency | `consistency.py` | Removes rows that are not our countries, and keeps one source per value | Inclusion and functional dependencies, deletion repair | Every code exists in `Country`, and no key appears twice |
+| 4. Errors | `errors.py` | Finds wrong values and empties them | Outliers, update repair | 486 flagged |
+| 5. Gaps | `impute.py` | Fills gaps and emptied values where this is accurate enough | Missing values, KNN | 449 repaired and 6,346 filled |
+| 6. Write | `clean.py` | Runs steps 1–5 and writes one CSV per table, plus the logs | | 103,791 rows and 294,861 values |
+| 7. Check | `validate.py` | Compares the repairs with the official WHO data | | Average error falls from 179.1 to 30.8 |
+
+**The output**, in `data/clean/`:
+
+| File | Content |
+|---|---|
+| `region.csv`, `country.csv`, `country_year.csv`, `climate.csv`, `city.csv` | One file per table, ready to load |
+| `name_matches.csv` | Every name, its code and the step that matched it |
+| `changes.csv` | Every value we repaired, filled or removed, with the original |
+| `summary.json` | All counts, used by the report |
+
+**Tests.** Each cleaning function gets a small test with a case from the real data: "Iran" must not match "Iraq", "Falkland Islands" must not match "Åland Islands", the 3 in 316, **3**, 295 must be flagged, Rwanda's 12.2 must be kept, a free bus ticket must be kept, and a gap with no year within 3 years must stay empty. One more test compares the final counts with the trial numbers above.
 
 ### 4.1 Entity resolution: country names
 

@@ -5,7 +5,7 @@
 > | Section | State |
 > |---|---|
 > | 1. Application overview | Planned features only; update when the app exists |
-> | 2. Data sources | Drafted; licenses to confirm |
+> | 2. Data sources | Drafted with links; two licenses unclear |
 > | 3. Data management challenges | Drafted with trial numbers; replace with the pipeline's log |
 > | 4. Database design | Drafted; ER diagram image to add, index results to measure again |
 > | 5. Representative SQL queries | Not started |
@@ -24,20 +24,30 @@ The user sets the importance of each indicator from 0 to 5. Each value becomes 0
 
 | Dataset | Used for | Size |
 |---|---|---|
-| World Happiness Report history (Kaggle) | Happiness and three survey indicators | 2,363 rows, 2005–2023 |
-| WHO Life Expectancy (Kaggle) | Adult mortality | 2,938 rows, 2000–2015 |
-| World Bank indicators (API) | 11 indicators on economy, health, education, safety and internet use | 11 files, 1960–2025 |
-| World Bank Climate Knowledge Portal (API) | Monthly temperature and rain | 246 country codes, 1901–2025 |
-| Global Cost of Living (Kaggle, from Numbeo) | Seven prices per city, 2022 | 4,956 cities |
-| ISO 3166 country list (GitHub) | Country codes and regions | 249 countries |
-| World Happiness Report 2015–2019 (Kaggle) | Additional country-name spellings | 5 files |
-| WHO Global Health Observatory (official API) | Checking our repairs only | 4,440 rows per indicator |
+| [World Happiness Report history](https://www.kaggle.com/datasets/jainaru/world-happiness-report-2024-yearly-updated) (Kaggle) | Happiness and three survey indicators | 2,363 rows, 2005–2023 |
+| [WHO Life Expectancy](https://www.kaggle.com/datasets/kumarajarshi/life-expectancy-who) (Kaggle) | Adult mortality | 2,938 rows, 2000–2015 |
+| [World Bank indicators](https://data.worldbank.org/) (API, CC BY 4.0) | 11 indicators on economy, health, education, safety and internet use | 11 files, 1960–2025 |
+| [World Bank Climate Knowledge Portal](https://climateknowledgeportal.worldbank.org/) (API, based on [CRU TS 4.10](https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.10/)) | Monthly temperature and rain | 246 country codes, 1901–2025 |
+| [Global Cost of Living](https://www.kaggle.com/datasets/mvieira101/global-cost-of-living) (Kaggle, from Numbeo) | Seven prices per city, 2022 | 4,956 cities |
+| [ISO 3166 country list](https://github.com/lukes/ISO-3166-Countries-with-Regional-Codes) (GitHub, CC BY-SA 4.0) | Country codes and regions | 249 countries |
+| [World Happiness Report 2015–2019](https://www.kaggle.com/datasets/unsdsn/world-happiness) (Kaggle) | Additional country-name spellings | 5 files |
+| [WHO Global Health Observatory](https://www.who.int/data/gho) (official API) | Checking our repairs only | 4,440 rows per indicator |
 
 The integrated database has 103,791 rows in five tables. They hold 294,861 values: 288,066 original, 449 repaired and 6,346 imputed.
 
 The yearly happiness reports publish three-year averages, while the history file holds single-year scores. We confirmed this by recomputing the averages, and used the yearly files for names only.
 
 ## 3. Data management challenges
+
+The cleaning runs in a fixed order: match names, remove rows that are not countries, find wrong values, then fill gaps. Errors come before gaps so that a wrong value is never used to fill another.
+
+| Source | Main problems | Rows before → after |
+|---|---|---|
+| Happiness history | Country names, a few missing answers | 2,363 → 2,359 |
+| WHO (Kaggle) | Country names, 479 values with lost digits | 2,928 → 2,897 |
+| World Bank | 50 groups mixed with countries, gaps | 7,560 → 7,560 |
+| Climate | Different code for Kosovo, 29 places out of scope | 91,140 → 91,140 |
+| City prices | Country names, impossible prices, gaps | 4,956 → 4,841 |
 
 ### 3.1 Entity resolution
 
