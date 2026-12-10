@@ -65,9 +65,9 @@ The yearly happiness reports (dataset 5) do not measure the same thing as the hi
 - **Countries and territories: 217.** Every ISO entry, plus Kosovo, with at least one value in our sources. 164 of them have happiness scores. Cook Islands and Niue appear in the WHO file but have no usable values, so they are left out.
 - **Years: 1990–2024.** Each indicator covers the years its source provides. 2025 is left out because it is incomplete.
 - **Indicators: 26.**
-- **Size: 130,725 values.** 120,066 are original, 463 repaired and 10,196 imputed.
+- **Size: 25,248 rows holding 130,725 values.** One row describes one country in one year. 120,066 values are original, 463 repaired and 10,196 imputed.
 
-The PDF asks for "enough data to demonstrate realistic usage" and gives no number. Our first version had 13 indicators and about 33,000 values. We doubled the indicators because the new ones matter when choosing where to live, and because a larger table gives indexes a real job.
+The PDF asks for "enough data to demonstrate realistic usage" and gives no number. The row count is limited by the world, not by cleaning: 216 countries × 35 years is 7,560 rows per table.
 
 | Group | Indicator | Dataset | Years | Better when |
 |---|---|---|---|---|
@@ -127,11 +127,11 @@ The steps run in this order. Each writes its counts to a log that feeds the repo
 
 **Why so many manual names?** Names such as "Ivory Coast" and "Laos" share almost no letters with the ISO name. No string method can find them; that takes knowledge.
 
-**Stored in:** `CountryAlias`, with the method that resolved each name.
+**Recorded in:** `data/clean/name_matches.csv`, with the method that resolved each name.
 
 ### 4.2 Inclusion dependency: rows that are not countries
 
-**Problem.** `Measurement[iso3] ⊆ Country[iso3]` must hold. The World Bank files contain 50 groups such as "Arab World" and "High income".
+**Problem.** Every `iso3` in the data tables must exist in `Country`, for example `Economy[iso3] ⊆ Country[iso3]`. The World Bank files contain 50 groups such as "Arab World" and "High income".
 
 **Decision.** Deletion-based repair. Groups are not countries, so there is nothing to correct.
 
@@ -155,7 +155,7 @@ The steps run in this order. Each writes its counts to a log that feeds the repo
 - Adult mortality: flag a value below one third of that country's median.
 - Schooling and education spending: flag a value of exactly 0.
 
-**Decision.** Update-based repair. A flagged value is treated as missing, then filled with the method in 4.5. The original value is kept beside the repaired one. If no close neighbour exists, we delete the value.
+**Decision.** Update-based repair. A flagged value is treated as missing, then filled with the method in 4.5. The original value is recorded in `data/clean/changes.csv`. If no close neighbour exists, we delete the value.
 
 | Indicator | Flagged | Repaired | Left empty |
 |---|---|---|---|
@@ -247,20 +247,22 @@ Real gaps often last several years, so we repeated the test while hiding 3-year 
 ### 4.6 Selection bias
 
 If we kept only country-years with a happiness score and all 19 World Bank indicators, 2005–2020 would shrink from 3,469 rows to 546, and from 217 countries to 79. Those 79 are the countries with the best statistics, so any ranking would be misleading. So we do not drop them. In the application:
-- imputed and repaired values are marked;
+- it says that about 8% of values are estimates, and the report gives the share per field;
 - a country missing a chosen indicator is listed as "not ranked" with the reason, so it never disappears silently.
 
 ## 5. Database design
+
+The design follows the lecturer's sample project: each table is a real thing with named columns. `Trail` becomes `Country`, and the weak entity `Review`, which depends on a trail, becomes four weak entities that depend on a country.
 
 ### 5.1 ER diagram
 
 ```mermaid
 erDiagram
     Region ||--o{ Country : contains
-    Country ||--o{ CountryAlias : "is also called"
-    Source ||--o{ Indicator : provides
-    Country ||--o{ Measurement : has
-    Indicator ||--o{ Measurement : "is measured by"
+    Country ||--o{ Happiness : "has, per year"
+    Country ||--o{ Economy : "has, per year"
+    Country ||--o{ Health : "has, per year"
+    Country ||--o{ Society : "has, per year"
 
     Region { int region_id PK
              string name UK
@@ -268,46 +270,58 @@ erDiagram
     Country { char iso3 PK
               string name UK
               int region_id FK }
-    CountryAlias { string alias PK
-                   char iso3 FK
-                   string match_method
-                   numeric similarity }
-    Source { int source_id PK
-             string name UK
-             string url
-             string license }
-    Indicator { int indicator_id PK
-                string code UK
-                string name
-                string unit
-                int source_id FK
-                boolean higher_is_better
-                numeric min_value
-                numeric max_value }
-    Measurement { char iso3 PK, FK
-                  int indicator_id PK, FK
-                  int year PK
-                  numeric value
-                  string status
-                  numeric original_value }
+    Happiness { char iso3 PK, FK
+                int year PK
+                numeric score
+                numeric social_support
+                numeric freedom
+                numeric generosity
+                numeric corruption }
+    Economy { char iso3 PK, FK
+              int year PK
+              numeric population
+              numeric gdp_per_person
+              numeric unemployment
+              numeric inflation
+              numeric gini }
+    Health { char iso3 PK, FK
+             int year PK
+             numeric life_expectancy
+             numeric infant_mortality
+             numeric adult_mortality
+             numeric health_spending
+             numeric physicians
+             numeric clean_water
+             numeric sanitation
+             numeric air_pollution }
+    Society { char iso3 PK, FK
+              int year PK
+              numeric schooling_years
+              numeric education_spending
+              numeric secondary_enrolment
+              numeric tertiary_enrolment
+              numeric homicide_rate
+              numeric women_in_parliament
+              numeric internet_users
+              numeric electricity_access }
 ```
+
+The report version will use the lecture's notation, with `Happiness`, `Economy`, `Health` and `Society` drawn as weak entities.
 
 ### 5.2 From functional dependencies to tables
 
-Start with one wide relation of everything we know about a measurement:
-
-`R(iso3, country, region, continent, indicator, indicator_name, unit, higher_is_better, min_value, max_value, source, url, license, year, value, status, original_value)`
+Start with one wide relation: `R(iso3, country, region, continent, year, ...26 indicators)`.
 
 Dependencies that hold:
 1. `iso3 → country, region` and `country → iso3`
 2. `region → continent`
-3. `indicator → indicator_name, unit, higher_is_better, min_value, max_value, source`
-4. `source → url, license`
-5. `iso3, indicator, year → value, status, original_value`
+3. `iso3, year → all 26 indicators`
 
-The key is `{iso3, indicator, year}`. Dependencies 1–4 have a left side that is not a key, so `R` is not in 3NF or BCNF. It would repeat a country's region in every row.
+The key is `{iso3, year}`. Dependencies 1 and 2 have a left side that is not a key, so `R` is not in 3NF or BCNF. It would repeat a country's name, region and continent for every year.
 
-3NF synthesis gives one table per left side: `Country`, `Region`, `Indicator`, `Source` and `Measurement`. `Measurement` contains the key, so no extra table is needed. In each table every left side is a key, so the result is also in **BCNF**. We then add short numeric ids for regions, indicators and sources. `CountryAlias` is separate, with its own dependency `alias → iso3, match_method, similarity`.
+3NF synthesis gives three tables: `Region`, `Country`, and one table keyed by `(iso3, year)`. In each, every left side is a key, so the result is also in **BCNF**.
+
+We then split the third table into four by topic. This is our own decision and not something normalisation requires. All four keep the key `(iso3, year)`, so they stay in BCNF and can be joined back without losing information. We use outer joins when a country-year may be missing from a table.
 
 ### 5.3 Schema
 
@@ -316,6 +330,7 @@ CREATE TABLE Region (
   region_id  SERIAL PRIMARY KEY,
   name       VARCHAR(60) NOT NULL UNIQUE,
   continent  VARCHAR(20) NOT NULL
+             CHECK (continent IN ('Africa', 'Americas', 'Asia', 'Europe', 'Oceania'))
 );
 
 CREATE TABLE Country (
@@ -324,97 +339,98 @@ CREATE TABLE Country (
   region_id  INT NOT NULL REFERENCES Region(region_id)
 );
 
-CREATE TABLE CountryAlias (
-  alias         VARCHAR(100) PRIMARY KEY,
-  iso3          CHAR(3) NOT NULL REFERENCES Country(iso3) ON DELETE CASCADE,
-  match_method  VARCHAR(12) NOT NULL
-                CHECK (match_method IN ('exact','normalised','sorted','jaccard','manual')),
-  similarity    NUMERIC(3,2) CHECK (similarity BETWEEN 0 AND 1)
+CREATE TABLE Happiness (
+  iso3            CHAR(3)  REFERENCES Country(iso3) ON DELETE CASCADE,
+  year            SMALLINT CHECK (year BETWEEN 2005 AND 2023),
+  score           NUMERIC  NOT NULL CHECK (score BETWEEN 0 AND 10),
+  social_support  NUMERIC  CHECK (social_support BETWEEN 0 AND 1),
+  freedom         NUMERIC  CHECK (freedom BETWEEN 0 AND 1),
+  generosity      NUMERIC  CHECK (generosity BETWEEN -1 AND 1),
+  corruption      NUMERIC  CHECK (corruption BETWEEN 0 AND 1),
+  PRIMARY KEY (iso3, year)
 );
 
-CREATE TABLE Source (
-  source_id  SERIAL PRIMARY KEY,
-  name       VARCHAR(100) NOT NULL UNIQUE,
-  url        TEXT NOT NULL,
-  license    VARCHAR(100)
+CREATE TABLE Economy (
+  iso3            CHAR(3)  REFERENCES Country(iso3) ON DELETE CASCADE,
+  year            SMALLINT CHECK (year BETWEEN 1990 AND 2024),
+  population      BIGINT   CHECK (population > 0),
+  gdp_per_person  NUMERIC  CHECK (gdp_per_person > 0),
+  unemployment    NUMERIC  CHECK (unemployment BETWEEN 0 AND 100),
+  inflation       NUMERIC  CHECK (inflation > -100),
+  gini            NUMERIC  CHECK (gini BETWEEN 0 AND 100),
+  PRIMARY KEY (iso3, year)
 );
 
-CREATE TABLE Indicator (
-  indicator_id      SERIAL PRIMARY KEY,
-  code              VARCHAR(40) NOT NULL UNIQUE,
-  name              VARCHAR(100) NOT NULL,
-  unit              VARCHAR(40) NOT NULL,
-  source_id         INT NOT NULL REFERENCES Source(source_id),
-  higher_is_better  BOOLEAN,            -- NULL means it is not used for ranking
-  min_value         NUMERIC NOT NULL,
-  max_value         NUMERIC NOT NULL,
-  CHECK (min_value < max_value)
+CREATE TABLE Health (
+  iso3              CHAR(3)  REFERENCES Country(iso3) ON DELETE CASCADE,
+  year              SMALLINT CHECK (year BETWEEN 1990 AND 2024),
+  life_expectancy   NUMERIC  CHECK (life_expectancy BETWEEN 10 AND 100),
+  infant_mortality  NUMERIC  CHECK (infant_mortality BETWEEN 0 AND 1000),
+  adult_mortality   NUMERIC  CHECK (adult_mortality BETWEEN 0 AND 1000),
+  health_spending   NUMERIC  CHECK (health_spending BETWEEN 0 AND 100),
+  physicians        NUMERIC  CHECK (physicians >= 0),
+  clean_water       NUMERIC  CHECK (clean_water BETWEEN 0 AND 100),
+  sanitation        NUMERIC  CHECK (sanitation BETWEEN 0 AND 100),
+  air_pollution     NUMERIC  CHECK (air_pollution >= 0),
+  PRIMARY KEY (iso3, year)
 );
 
-CREATE TABLE Measurement (
-  iso3            CHAR(3)  NOT NULL REFERENCES Country(iso3) ON DELETE CASCADE,
-  indicator_id    INT      NOT NULL REFERENCES Indicator(indicator_id),
-  year            SMALLINT NOT NULL CHECK (year BETWEEN 1990 AND 2024),
-  value           NUMERIC  NOT NULL,
-  status          VARCHAR(8) NOT NULL DEFAULT 'original'
-                  CHECK (status IN ('original','repaired','imputed')),
-  original_value  NUMERIC,
-  PRIMARY KEY (iso3, indicator_id, year),
-  CHECK ((status = 'repaired') = (original_value IS NOT NULL))
+CREATE TABLE Society (
+  iso3                 CHAR(3)  REFERENCES Country(iso3) ON DELETE CASCADE,
+  year                 SMALLINT CHECK (year BETWEEN 1990 AND 2024),
+  schooling_years      NUMERIC  CHECK (schooling_years > 0 AND schooling_years <= 25),
+  education_spending   NUMERIC  CHECK (education_spending > 0 AND education_spending <= 100),
+  secondary_enrolment  NUMERIC  CHECK (secondary_enrolment >= 0),
+  tertiary_enrolment   NUMERIC  CHECK (tertiary_enrolment >= 0),
+  homicide_rate        NUMERIC  CHECK (homicide_rate >= 0),
+  women_in_parliament  NUMERIC  CHECK (women_in_parliament BETWEEN 0 AND 100),
+  internet_users       NUMERIC  CHECK (internet_users BETWEEN 0 AND 100),
+  electricity_access   NUMERIC  CHECK (electricity_access BETWEEN 0 AND 100),
+  PRIMARY KEY (iso3, year)
 );
 ```
 
-A value must also lie between its indicator's `min_value` and `max_value`. That rule spans two tables, so `CHECK` cannot express it. The lecture's answer for this case is a trigger, so we add one on `Measurement`.
-
-```sql
-CREATE FUNCTION check_value_range() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM Indicator i
-                 WHERE i.indicator_id = NEW.indicator_id
-                   AND NEW.value BETWEEN i.min_value AND i.max_value) THEN
-    RAISE EXCEPTION 'value % is outside the valid range of indicator %',
-      NEW.value, NEW.indicator_id USING ERRCODE = 'check_violation';
-  END IF;
-  RETURN NEW;
-END $$;
-
-CREATE TRIGGER measurement_value_range
-  BEFORE INSERT OR UPDATE ON Measurement
-  FOR EACH ROW EXECUTE FUNCTION check_value_range();
-```
+The constraints carry cleaning rules too: schooling and education spending must be above 0, because a 0 there is an error. Enrolment has no upper limit, since gross rates can pass 100%.
 
 ### 5.4 Design choices to defend
 
-- **One row per value, not one column per indicator.** A new indicator needs no schema change, a missing value is simply no row, and each value can carry its own status. The cost is that comparing indicators needs joins or grouping.
-- **`source_id` sits in `Indicator`, not `Measurement`.** After cleaning, each indicator has exactly one source. Storing it with each value would depend on only part of the key and break 3NF.
-- **`original_value` is kept** so that every repair can be seen and undone.
-- **Delete rules.** Deleting a country removes its aliases and values. Deleting a region, source or indicator that is in use is refused.
+- **Named columns, not one generic `Measurement` table.** Our first design stored every value in its own row. It had more rows, but no table showed a country's data, and checking valid ranges needed a trigger. With named columns a `CHECK` is enough, and queries read like the question they answer.
+- **Four topic tables, not one table with 26 columns.** Each stays readable. Happiness also covers fewer countries and years, so a separate table avoids thousands of rows with empty survey columns.
+- **NULL means "no data".** About a quarter of the cells in `Economy`, `Health` and `Society` are NULL. We keep the row, as the lecture advises, rather than dropping it.
+- **`score` is `NOT NULL`.** A happiness row exists only when a survey took place.
+- **Cleaning records stay outside the database**, in `data/clean/`. The tables describe countries, not our process. The cost is that the application cannot mark individual estimated values.
+- **Delete rules.** Deleting a country removes its yearly data. Deleting a region that still has countries is refused.
 
 ## 6. Indexes
 
 | Index | Helps |
 |---|---|
-| Primary key `(iso3, indicator_id, year)` | Trends and comparison: one country, a few indicators |
-| `Measurement(indicator_id, year)` | Ranking: one indicator across all countries |
+| Primary key `(iso3, year)` on each yearly table | Trends and comparison: one country over time |
+| `year` on `Happiness`, `Economy`, `Health` and `Society` | Ranking and filtering: all countries in one year |
 
-The primary key starts with `iso3`, so it is a poor fit for ranking. PostgreSQL 18 can still use it by skipping from country to country, but it reads about 20 times more pages for one indicator and year. In a test on the trial data, the second index cut that query from 1.79 to 0.05 ms and the full ranking from 13.7 to 5.0 ms.
+The primary key starts with `iso3`, so it does not suit a search by year alone. Measured on the trial data, median of 15 runs:
 
-We also tried an index on `Country(region_id)`. PostgreSQL ignored it, because the table has only 217 rows, so we do not create it. The full results are in the [design proposal](design.md#3-tested-before-building).
+| Query | Without the `year` indexes | With them |
+|---|---|---|
+| Ranking with 6 indicators | 2.5 ms, 565 pages read | **1.3 ms, 293 pages read** |
+| Countries above a GDP limit in one year | 0.74 ms, 82 pages read | **0.11 ms, 75 pages read** |
+
+The gains are real but small in absolute terms, because the database is small. We will measure again on the final database. We do not index `Country(region_id)`: in an earlier test PostgreSQL ignored it, because the table has only 217 rows.
 
 ## 7. What the system gives the user
 
 | Screen | The user does | The system returns | SQL it shows |
 |---|---|---|---|
-| **Rank** | Picks a preset or sets how much each indicator matters, plus a year and optionally a region | Countries ordered by score, the reason for each score, and a "not ranked" list | Joins, `GROUP BY`, `HAVING`, window function |
+| **Rank** | Picks a preset or sets how much each indicator matters, plus a year and optionally a region | Countries ordered by score, the reason for each score, and a "not ranked" list | Joins across all tables, window function |
+| **Search** | Filters by region and limits, such as GDP above 30,000 and homicides below 2 | Matching countries with their details | Join, `WHERE`, `ORDER BY` |
 | **Compare** | Picks 2–4 countries and a year | Their values side by side, with the region average | Join, outer join for gaps |
-| **Trends** | Picks a country and an indicator | A yearly line against the region average | Grouped subquery |
+| **Trends** | Picks a country and an indicator | A yearly line against the region average | `GROUP BY`, subquery |
 | **Similar countries** | Picks a country and a year | The 5 closest countries | Self-join, Euclidean distance |
-| **Data quality** | Opens the page | Name matches, repairs with before and after, imputed counts, coverage | Aggregates, outer join |
 
 ### 7.1 How the ranking works
 
 1. **Importance.** The user gives each indicator an importance from 0 (ignore) to 5. Presets fill these in, and the user can change them.
-2. **Value.** For each country we take the latest value from the chosen year or the two years before it, and show which year it is from.
+2. **Value.** We use each country's values for the chosen year. The default is 2023, the last year with happiness scores.
 3. **Points.** Each value becomes 0–100 points: the percentage of ranked countries it is at least as good as. For indicators where lower is better, such as homicides, the order is reversed.
 4. **Score.** The weighted average of the points: `sum(importance × points) / sum(importance)`.
 5. **Order.** Highest score first. Points are always computed over all ranked countries, so choosing a region filters the list without changing anyone's score.
@@ -427,8 +443,7 @@ In SQL the points are `CUME_DIST()` over each indicator. Unlike `PERCENT_RANK()`
 
 - Rank, country, region and total score.
 - Points per indicator, so the user sees why a country is high or low.
-- The real value and its year.
-- A mark on repaired and imputed values.
+- The real value.
 - Countries that cannot be ranked, with the indicators they lack.
 
 The score is relative to the user's choices. It is not an official measure of quality of life, and the application says so.
@@ -441,7 +456,9 @@ The score is relative to the user's choices. It is not an official measure of qu
 | Family | Homicides (5), infant mortality, secondary enrolment, physicians (4 each), air pollution (2) |
 | Career | GDP per person (5), unemployment (4), inflation (3), internet users (2) |
 
-Adult mortality and schooling stop at 2015, so they are offered only for years up to 2017. Population is shown but never ranked.
+Adult mortality and schooling stop at 2015, so they are offered only for 2000–2015. Gini has data for only 60 countries in 2023, so it is optional and in no preset. Population is shown but never ranked.
+
+With the Balanced preset, 101 countries can be ranked for 2023.
 
 ### 7.4 Countries without a happiness score
 
@@ -460,7 +477,7 @@ Adult mortality and schooling stop at 2015, so they are offered only for years u
 
 A 14-place error is too large for a ranking. Only 16 of the 53 have all four inputs in 2022, so most could not be estimated anyway.
 
-Scored countries are not surveyed every year: 138 have a score in 2023, and 143 have one between 2021 and 2023. This is why step 2 looks back two years.
+Scored countries are not surveyed every year, so 138 of the 164 have a score in 2023.
 
 ### 7.5 Similar countries
 
@@ -481,7 +498,8 @@ Euclidean distance over standardised GDP, life expectancy, unemployment and inte
 - Why not use the official WHO file directly?
 - Why are some values still missing, and why is Gini not imputed?
 - Why did you keep a life expectancy of 12?
-- Is the schema in BCNF, and why is `source_id` not in `Measurement`?
+- Is the schema in BCNF, and why split one table into four?
+- Why are there NULLs in the tables?
 - Which index does the ranking query use?
 - Why percentiles and not minimum–maximum scaling?
 - Why not estimate happiness for the missing countries?
@@ -493,7 +511,7 @@ After each step we update [report.md](report.md) in the same commit.
 | Step | Output | Report section |
 |---|---|---|
 | 1. Datasets and cleaning plan | This spec | Data sources, challenges (drafted) |
-| 2. Schema | `sql/schema.sql`, trigger | Database design |
+| 2. Schema | `sql/schema.sql` | Database design |
 | 3. Cleaning pipeline | Download script, cleaning code, log, tests | Challenges: final numbers |
 | 4. Load and index | Filled database, `EXPLAIN` results | Design: indexes |
 | 5. Queries and backend | SQL files, API | Representative queries |

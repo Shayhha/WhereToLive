@@ -2,72 +2,124 @@
 
 **Status:** for both team members to review. **Last updated:** 2026-12-10
 
-This document covers what the tables mean, which parts we must build, and how they satisfy the project PDF. The [spec](spec.md) holds the details: cleaning decisions and their evidence, the full SQL schema, and the ranking formula.
+This document covers what the tables and fields mean, which parts we must build, and how they satisfy the project PDF. The [spec](spec.md) holds the details: cleaning decisions and their evidence, the full SQL schema, and the ranking formula.
 
 ## 1. The tables
 
-| Table | One row represents | Example | Rows |
+We follow the lecturer's sample project, HikeSmart: each table is a real thing with named columns.
+
+| Table | One row is | Rows |
+|---|---|---|
+| `Region` | A part of the world | 17 |
+| `Country` | A country or territory | 217 |
+| `Happiness` | One country's happiness survey in one year | 2,359 |
+| `Economy` | One country's economy in one year | 7,560 |
+| `Health` | One country's health in one year | 7,560 |
+| `Society` | One country's education, safety and services in one year | 7,535 |
+| **Total** | 130,725 values | **25,248** |
+
+| HikeSmart | WhereToLive |
+|---|---|
+| `Trail` is located in a `Region` | `Country` is located in a `Region` |
+| `Review` is a weak entity of `Trail` | The four yearly tables are weak entities of `Country` |
+| `CHECK (length > 0)` | `CHECK (gdp_per_person > 0)` |
+| Index on trail length | Index on `year` |
+
+HikeSmart also has a many-to-many relationship between trails and attractions. Our data has no natural one, so we do not invent it.
+
+The ER diagram and full SQL are in [spec section 5](spec.md#5-database-design).
+
+## 2. The fields
+
+PK is the primary key and FK is a foreign key. "Filled" is the share of the table's rows with a value after cleaning. WB is the World Bank.
+
+**`Region`**
+
+| Field | Meaning |
+|---|---|
+| `region_id` (PK) | Number we assign |
+| `name` | Region, such as Western Asia |
+| `continent` | Continent, such as Asia |
+
+**`Country`**
+
+| Field | Meaning |
+|---|---|
+| `iso3` (PK) | International 3-letter code, such as ISR |
+| `name` | Country name |
+| `region_id` (FK) | The region it belongs to |
+
+The four tables below also have `iso3` (FK) and `year`. Together they are the primary key, so a country has one row per year.
+
+**`Happiness`** (2005–2023, 164 countries)
+
+| Field | Meaning | Source column | Filled |
 |---|---|---|---|
-| `Region` | A part of the world | Western Asia, in Asia | 17 |
-| `Country` | A country or territory | `ISR`, Israel, Western Asia | 217 |
-| `CountryAlias` | One spelling of a country name found in a source | "Ivory Coast" → `CIV`, matched manually | about 220 |
-| `Source` | A dataset that supplied values | World Bank, its link and license | 3 |
-| `Indicator` | Something we measure | Life expectancy, years, higher is better | 26 |
-| `Measurement` | One value for one country, indicator and year | `AFG`, adult mortality, 2002: repaired, originally 3 | 130,725 |
+| `score` | Life rating, 0 to 10 | `Life Ladder` | 100% |
+| `social_support` | Share who have someone to count on | `Social support` | 100% |
+| `freedom` | Share satisfied with their freedom to choose | `Freedom to make life choices` | 100% |
+| `generosity` | Donations, adjusted for income; can be negative | `Generosity` | 100% |
+| `corruption` | Share who see corruption as widespread | `Perceptions of corruption` | 97% |
 
-How they connect:
-- A region contains many countries. A country has many spellings.
-- A source provides many indicators.
-- `Measurement` connects countries and indicators, with the year as part of its key. It is the many-to-many relationship from the lectures, with attributes of its own.
+**`Economy`** (1990–2024, 216 countries)
 
-The ER diagram is in [spec section 5.1](spec.md#51-er-diagram).
+| Field | Meaning | Source column | Filled |
+|---|---|---|---|
+| `population` | Number of people | WB `SP.POP.TOTL` | 100% |
+| `gdp_per_person` | Income per person, adjusted for prices | WB `NY.GDP.PCAP.PP.KD` | 90% |
+| `unemployment` | % of the workforce | WB `SL.UEM.TOTL.ZS` | 84% |
+| `inflation` | Yearly price change, % | WB `FP.CPI.TOTL.ZG` | 80% |
+| `gini` | Income inequality, 0 is equal | WB `SI.POV.GINI` | **30%** |
 
-### 1.1 What each table is for
+**`Health`** (1990–2024, 216 countries)
 
-- **`Region`** supports the region filter and the regional averages in Compare and Trends.
-- **`Country`** gives every source one shared identity, the ISO code. Without it we could not join them.
-- **`CountryAlias`** is the result of entity resolution. It records how each spelling was matched, and the Data quality screen reads it.
-- **`Source`** says where values come from, so the application can cite them.
-- **`Indicator`** holds the unit, the direction (is higher better?) and the valid range. Ranking and validation both depend on it.
-- **`Measurement`** holds the data, plus whether each value is original, repaired or imputed.
+| Field | Meaning | Source column | Filled |
+|---|---|---|---|
+| `life_expectancy` | Years at birth | WB `SP.DYN.LE00.IN` | 100% |
+| `infant_mortality` | Deaths per 1,000 births | WB `SP.DYN.IMRT.IN` | 91% |
+| `adult_mortality` | Deaths between 15 and 60, per 1,000 people | WHO `Adult Mortality` | **38%**, 2000–2015 |
+| `health_spending` | % of GDP | WB `SH.XPD.CHEX.GD.ZS` | 63% |
+| `physicians` | Per 1,000 people | WB `SH.MED.PHYS.ZS` | 82% |
+| `clean_water` | % with basic drinking water | WB `SH.H2O.BASW.ZS` | 70% |
+| `sanitation` | % with basic sanitation | WB `SH.STA.BASS.ZS` | 69% |
+| `air_pollution` | Fine particles (PM2.5) in the air | WB `EN.ATM.PM25.MC.M3` | 90% |
 
-## 2. Can we have 5 tables instead of 6?
+**`Society`** (1990–2024, 216 countries)
 
-Yes, but we recommend 6. These are the options:
+| Field | Meaning | Source column | Filled |
+|---|---|---|---|
+| `schooling_years` | Years of school a child can expect | WHO `Schooling` | **37%**, 2000–2015 |
+| `education_spending` | % of GDP | WB `SE.XPD.TOTL.GD.ZS` | 76% |
+| `secondary_enrolment` | Pupils as % of the age group; can pass 100 | WB `SE.SEC.ENRR` | 79% |
+| `tertiary_enrolment` | Students as % of the age group; can pass 100 | WB `SE.TER.ENRR` | 71% |
+| `homicide_rate` | Per 100,000 people | WB `VC.IHR.PSRC.P5` | 69% |
+| `women_in_parliament` | % of seats | WB `SG.GEN.PARL.ZS` | 70% |
+| `internet_users` | % of people | WB `IT.NET.USER.ZS` | 94% |
+| `electricity_access` | % of people | WB `EG.ELC.ACCS.ZS` | 93% |
 
-| Remove | What happens | Verdict |
+Adult mortality and schooling stay although they end in 2015, because they hold the clearest errors we repair. Gini stays as an optional indicator. `physicians` has the largest share of estimated values: 2,351 of 6,227.
+
+### 2.1 What cleaning keeps
+
+| Source | Rows before | Rows kept |
 |---|---|---|
-| `Source` | If link and license move into `Indicator`, the World Bank's details repeat in 19 rows. Then `source → url, license` has a left side that is not a key, which breaks 3NF. It stays correct only if we keep just the source's name | **Best option if we must have 5** |
-| `Region` | If continent moves into `Country`, `region → continent` breaks 3NF in the same way. It stays correct only if we drop the continent | Possible, but loses the continent |
-| `CountryAlias` | A country has several spellings, and they do not fit in one column. We would have to keep them in a file, outside the database | No. It is the evidence of our main cleaning task |
-| `Indicator` | Units and directions would repeat across thousands of measurements | No |
-| `Country` or `Measurement` | Nothing left to build on | No |
+| Happiness history | 2,363 | 2,359. Somaliland has no ISO code |
+| WHO | 2,938 | 2,933. Five rows had no usable value |
+| World Bank, country-years | 7,560 | 7,560. Only groups such as "Arab World" are removed |
 
-**Why 6 is better here**
-1. Each table exists because of a functional dependency, so every table is a point we can defend with the lecture material.
-2. `Region` and `Source` are tiny and cost one simple join each.
-3. The lecturer's sample project has 5 tables (Trail, Region, POI, TrailPoi, Review), so 6 is the same scale.
+Of the 120,590 values we started with, 61 are lost and 463 are repaired. Filling short gaps adds 10,196.
 
-**If the lecturer asks for fewer:** drop `Source`, keep a `source` name column in `Indicator`, and move links and licenses to the report.
+## 3. Why six tables
 
-## 3. Tested before building
+- **Fewer?** Happiness, Economy, Health and Society share the key `(iso3, year)`, so they could be one table with 26 columns. It would be correct but hard to read, and most rows would have empty happiness columns. `Region` cannot move into `Country`, because `region → continent` would break 3NF.
+- **More?** We considered a `CleaningLog` table. We keep those records in files, so that every table describes countries and not our process.
+- **What we replaced.** Our first design had one generic `Measurement` table with one value per row. It had about 131,000 rows for the same data, but no table showed a country's data directly.
 
-We ran the schema in a temporary PostgreSQL 18 with the trial data (130,725 values).
+### 3.1 Tested before building
 
-**Constraints.** The database rejected all six bad changes we tried: a duplicate key, an unknown country, a value out of range, an invalid year, a "repaired" value without its original, and deleting a region in use.
+We ran the schema from the spec in a temporary PostgreSQL 18 with all the trial data. Every row loaded, and the database rejected all seven bad changes we tried: a duplicate country-year, an unknown country, a negative GDP, a schooling value of 0, the year 1800, a happiness row without a score, and deleting a region in use.
 
-**Indexes.** Median of 7 runs:
-
-| Query | Primary key only | With `Measurement(indicator_id, year)` |
-|---|---|---|
-| One indicator in one year | 1.79 ms, 1,106 pages read | **0.05 ms, 53 pages read** |
-| Full ranking, 6 indicators | 13.7 ms, 1,162 pages read | **5.0 ms, 245 pages read** |
-| Trend for one country | 0.03 ms | 0.03 ms, no change |
-
-- We keep this index. It reads about 5 to 20 times fewer pages.
-- We dropped the planned index on `Country(region_id)`. With 217 rows, PostgreSQL reads the whole table and ignores it.
-
-These numbers are from one computer and will be measured again on the final database.
+The `year` indexes cut the ranking query from 2.5 to 1.3 ms, and a filter on GDP from 0.74 to 0.11 ms. Details are in [spec section 6](spec.md#6-indexes).
 
 ## 4. Components to build
 
@@ -85,8 +137,8 @@ etl/
   validate.py          compare repairs with official WHO data
   load.py              create the tables and load the clean data
 sql/
-  schema.sql           tables, constraints, trigger
-  indexes.sql          the index
+  schema.sql           tables and constraints
+  indexes.sql          the year indexes
   queries/             one file per query used by the application
 backend/               FastAPI: one endpoint per screen
 frontend/              React and TypeScript: five screens
@@ -107,7 +159,11 @@ Each lecture topic has its own file, so it is easy to show in the evaluation mee
 | `errors.py` | Values → flagged values | Outliers, update repair |
 | `impute.py` | Values with gaps → filled and marked values | Missing values, KNN |
 
-Every file returns its counts, and `clean.py` writes them to one log. The report takes its numbers from that log.
+`clean.py` runs them in order and writes to `data/clean/`:
+- one CSV per table, ready to load;
+- `name_matches.csv`: every name, its country and how it was matched;
+- `changes.csv`: every repaired or filled value, with the original;
+- `summary.json`: the counts used in the report.
 
 ### 4.2 Backend endpoints
 
@@ -118,13 +174,13 @@ Every file returns its counts, and `clean.py` writes them to one log. The report
 | `GET /api/compare` | Compare |
 | `GET /api/trends` | Trends |
 | `GET /api/similar` | Similar countries |
-| `GET /api/quality` | Data quality |
+| `GET /api/search` | Search |
 
 Each endpoint runs SQL from `sql/queries/` with parameters, which also prevents SQL injection. Calculations happen in SQL, not in Python.
 
 ### 4.3 Frontend screens
 
-Rank, Compare, Trends, Similar countries and Data quality. [Spec section 7](spec.md#7-what-the-system-gives-the-user) says what each one shows. We keep the styling simple, because the PDF puts data management above the interface.
+Rank, Search, Compare, Trends and Similar countries. [Spec section 7](spec.md#7-what-the-system-gives-the-user) says what each one shows. We keep the styling simple, because the PDF puts data management above the interface.
 
 ## 5. Requirements
 
@@ -133,11 +189,11 @@ Rank, Compare, Trends, Similar countries and Data quality. [Spec section 7](spec
 | 1 | Data from public online sources | 6 datasets, fetched by `download.py` | Done |
 | 2 | At least one non-trivial data challenge | Four: integration, entity resolution, inconsistent values, missing values | Planned and measured |
 | 3 | Relational schema with primary keys, foreign keys, constraints | 6 tables in BCNF | Designed and tested |
-| 3 | Rationale for major design decisions | Section 2 here, spec section 5 | Written |
+| 3 | Rationale for major design decisions | Section 3 here, spec section 5 | Written |
 | 4 | Implementation in a relational DBMS | PostgreSQL 18 | Not started |
-| 4 | Enough data for realistic usage | About 130,000 values | Planned and measured |
-| 4 | Indexes where beneficial | One index, kept because it was measured | Tested |
-| 5 | Meaningful SQL | Ranking, regional averages, similarity, quality summary | Ranking query tested |
+| 4 | Enough data for realistic usage | About 25,000 rows with 130,000 values | Planned and measured |
+| 4 | Indexes where beneficial | An index on `year` in each yearly table, kept because it was measured | Tested |
+| 5 | Meaningful SQL | Ranking, search, regional averages, similarity | Ranking query tested |
 | 6 | A simple application | Five screens | Not started |
 | D1 | Report of up to 5 pages with 5 required parts | [report.md](report.md) | Drafting in parallel |
 | D2 | GitHub repository | This repository | Done |

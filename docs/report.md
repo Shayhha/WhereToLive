@@ -14,9 +14,9 @@
 
 ## 1. Application overview
 
-WhereToLive helps a user compare countries by quality of life. The user chooses what matters to them, such as income, health, safety or happiness, and receives a ranking based on public data for 217 countries and territories between 1990 and 2024. Happiness scores exist for 164 of them, from 2005. The application also compares countries side by side, shows trends over time, finds similar countries, and has a data quality page that shows which values were repaired or imputed.
+WhereToLive helps a user compare countries by quality of life. The user chooses what matters to them, such as income, health, safety or happiness, and receives a ranking based on public data for 217 countries and territories between 1990 and 2024. Happiness scores exist for 164 of them, from 2005. The application also compares countries side by side, shows trends over time, finds similar countries, and searches for countries that meet chosen limits.
 
-The user sets the importance of each indicator from 0 to 5. Each value becomes 0–100 points, the percentage of ranked countries it is at least as good as, and the score is the weighted average of the points. Every result shows the real values, their years, and marks for repaired or imputed data.
+The user sets the importance of each indicator from 0 to 5. Each value becomes 0–100 points, the percentage of ranked countries it is at least as good as, and the score is the weighted average of the points. Every result also shows the real values, and countries without data for a chosen indicator are listed separately.
 
 *To add: one screenshot and a sentence on the architecture.*
 
@@ -31,7 +31,7 @@ The user sets the importance of each indicator from 0 to 5. Each value becomes 0
 | World Happiness Report 2015–2019 (Kaggle) | Additional country-name spellings | 5 files |
 | WHO Global Health Observatory (official API) | Checking our repairs only | 4,440 rows per indicator |
 
-The integrated database holds 130,725 values for 26 indicators: 120,066 original, 463 repaired and 10,196 imputed.
+The integrated database has 25,248 rows in six tables. They hold 130,725 values for 26 indicators: 120,066 original, 463 repaired and 10,196 imputed.
 
 The yearly happiness reports publish three-year averages, while the history file holds single-year scores. We confirmed this by recomputing the averages, and used the yearly files for names only.
 
@@ -45,7 +45,7 @@ Edit distance alone was unsafe: "Iran" is one edit from "Iraq", and the closest 
 
 ### 3.2 Inconsistent data
 
-- **Inclusion dependency.** The World Bank files mix countries with 50 groups such as "Arab World". These violate `Measurement[iso3] ⊆ Country[iso3]` and were deleted.
+- **Inclusion dependency.** The World Bank files mix countries with 50 groups such as "Arab World". These violate the inclusion dependency from each data table to `Country[iso3]` and were deleted.
 - **Functional dependency.** `country, year → life expectancy` is violated between sources: WHO and World Bank values differ by more than 3 years in 420 of 2,928 pairs. We kept the World Bank value, which is closer to the official WHO figures (average difference 1.24 years, against 1.82).
 - **Erroneous values.** Some adult mortality values have lost digits, for example 316, 3, 295 in consecutive years. We flagged values below a third of the country's median, and impossible zeros in schooling and education spending. Of 508 flagged values, 463 were repaired by update, keeping the original, and 45 had no close neighbour and were left empty.
 
@@ -73,20 +73,25 @@ Keeping only country-years with a happiness score and all World Bank indicators 
 
 ## 4. Database design
 
-The schema has six tables: `Region`, `Country`, `CountryAlias`, `Source`, `Indicator` and `Measurement`.
+| Table | One row is | Columns | Rows |
+|---|---|---|---|
+| `Region` | A part of the world | name, continent | 17 |
+| `Country` | A country or territory | name, region | 217 |
+| `Happiness` | A country's survey in one year | score, social support, freedom, generosity, corruption | 2,359 |
+| `Economy` | A country's economy in one year | population, GDP per person, unemployment, inflation, Gini | 7,560 |
+| `Health` | A country's health in one year | life expectancy, infant and adult mortality, health spending, physicians, clean water, sanitation, air pollution | 7,560 |
+| `Society` | A country's society in one year | schooling, education spending, secondary and tertiary enrolment, homicides, women in parliament, internet users, electricity | 7,535 |
 
-*To add: the ER diagram from the spec, exported as an image.*
+*To add: the ER diagram in the lecture's notation, exported as an image.*
 
-`Measurement` has the key `(iso3, indicator_id, year)` and stores one value per row with its status: original, repaired or imputed. We chose this over one column per indicator because a missing value needs no row, a new indicator needs no schema change, and each value carries its own history.
+The four yearly tables are weak entities of `Country`, with the key `(iso3, year)`. The dependencies are `iso3 → country, region`; `region → continent`; and `iso3, year → all indicators`. 3NF synthesis gives `Region`, `Country` and one yearly table, all in BCNF. We split the yearly table by topic to keep it readable, and because happiness surveys cover fewer countries and years. The four parts share one key, so they can be joined back without loss.
 
-The tables follow from 3NF synthesis on the dependencies `iso3 → country, region`; `region → continent`; `indicator → name, unit, source`; `source → url, license`; and `iso3, indicator, year → value, status, original_value`. Every left side is a key in its table, so the schema is also in BCNF.
+Integrity is enforced with primary and foreign keys, `NOT NULL`, `UNIQUE` names, and a `CHECK` on the valid range of every indicator. NULL means that no data exists.
 
-Integrity is enforced with primary and foreign keys, `UNIQUE` names, and `CHECK` constraints on years, status and repaired values. Valid ranges differ per indicator and span two tables, so a trigger enforces them.
-
-Ranking reads one indicator across all countries, while the primary key starts with the country. We therefore added an index on `(indicator_id, year)`. In a test with the trial data it cut the full ranking query from 13.7 to 5.0 ms and the pages read from 1,162 to 245. An index on `Country(region_id)` was ignored by PostgreSQL, because the table has only 217 rows, so we left it out.
+Ranking reads all countries in one year, while the primary key starts with the country. We therefore indexed `year` in each yearly table. In a test with the trial data this cut the ranking query from 2.5 to 1.3 ms and a filter on GDP from 0.74 to 0.11 ms. An index on `Country(region_id)` was ignored by PostgreSQL, because the table has only 217 rows, so we left it out.
 
 *To update: measure again on the final database.*
 
 ## 5. Representative SQL queries
 
-*To add after step 5: the weighted ranking, country against region average, similar countries, and the data quality summary.*
+*To add after step 5: the weighted ranking, the search with limits, country against region average, and similar countries.*
