@@ -60,7 +60,7 @@ python etl/load.py
 
 ## Run the application
 
-The backend is FastAPI; the six screens are React and TypeScript. You also need [Node.js](https://nodejs.org/) for the screens.
+The backend is FastAPI; the six screens are React and TypeScript. You also need [Node.js](https://nodejs.org/) 22.12 or newer (or 20.19 and later 20.x versions) to build the screens; check yours with `node --version`.
 
 **For the demo**, build the screens once, then one command serves everything:
 
