@@ -44,7 +44,7 @@ CITY_FIELDS = {
 
 def read_iso():
     """The reference list of countries: iso3, name, region, continent."""
-    # keep_default_na=False, because Namibia's code "NA" would be read as a missing value.
+    # [R1] keep_default_na=False, because Namibia's code "NA" would be read as a missing value.
     table = pd.read_csv(RAW_DIR / "iso" / "countries.csv", keep_default_na=False)
     table = table[["alpha-3", "name", "sub-region", "region"]]
     return table.set_axis(["iso3", "name", "region", "continent"], axis=1)
@@ -52,13 +52,13 @@ def read_iso():
 
 def read_happiness():
     path = RAW_DIR / "happiness_history" / "World-happiness-report-updated_2024.csv"
-    table = pd.read_csv(path, encoding="latin-1")  # this file is not UTF-8
+    table = pd.read_csv(path, encoding="latin-1")  # [R2] this file is not UTF-8
     table = table.rename(columns={"Country name": "country", **HAPPINESS_FIELDS})
     return _to_rows(table, ["country", "year"], HAPPINESS_FIELDS.values())
 
 
 def read_extra_happiness_names():
-    """Country names from the other happiness files. Their scores are 3-year averages, so unused."""
+    """[R4] Country names from the other happiness files. Their scores are 3-year averages, so unused."""
     names = set()
     files = [RAW_DIR / "happiness_history" / "World-happiness-report-2024.csv"]
     files += sorted((RAW_DIR / "happiness_yearly").glob("*.csv"))
@@ -71,7 +71,7 @@ def read_extra_happiness_names():
 
 
 def read_who():
-    """Adult mortality, plus life expectancy to compare with the World Bank."""
+    """[R5] Only adult mortality is loaded. Life expectancy is compared with the World Bank."""
     table = pd.read_csv(RAW_DIR / "who_kaggle" / "Life Expectancy Data.csv")
     table.columns = table.columns.str.strip()  # "Life expectancy " has a trailing space
     table = table.rename(
@@ -86,7 +86,7 @@ def read_who():
 
 
 def read_world_bank():
-    """Each file has one column per year. Turn the years into rows."""
+    """[R3] Each file has one column per year. Turn the years into rows."""
     parts = []
     for code, field in WORLD_BANK_FIELDS.items():
         table = pd.read_csv(RAW_DIR / "worldbank" / f"{code}.csv", skiprows=4)
@@ -98,7 +98,7 @@ def read_world_bank():
 
 
 def read_climate():
-    """The JSON is nested: variable -> country -> "1990-01" -> value."""
+    """[R3] The JSON is nested: variable -> country -> "1990-01" -> value."""
     body = json.loads((RAW_DIR / "climate" / "monthly.json").read_text("utf-8"))["data"]
     rows = [
         (iso3, int(month[:4]), int(month[5:]), value, body["pr"][iso3][month])
@@ -110,6 +110,7 @@ def read_climate():
 
 def read_cities():
     path = RAW_DIR / "city_prices" / "cost-of-living_v2.csv"
+    # [R1] The file writes a missing price as "nan".
     table = pd.read_csv(path, na_values=["nan"], keep_default_na=False)
     table = table.rename(columns={"city": "name", **CITY_FIELDS})
     table["enough_data"] = table["data_quality"] == 1

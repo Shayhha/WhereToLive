@@ -7,21 +7,23 @@ City rents:    the neighbours are the most similar cities of the same country.
 import numpy as np
 import pandas as pd
 
+# [G1] Yearly values
 YEARS_K = 3  # neighbours
 MAX_YEARS_AWAY = 3
 
+# [G6] City rents
 CITY_K = 5
 MIN_SHARED_PRICES = 3  # prices both cities must have before we compare them
 MIN_CITY_NEIGHBOURS = 3
 
-# Never filled: happiness is what users compare, and for inflation KNN barely beats the mean.
+# [G3] Never filled: happiness is what users compare, and for inflation KNN barely beats the mean.
 NOT_FILLED = {"happiness", "inflation"}
-# Filled only in a year when the country was surveyed.
+# [G4] Filled only in a year when the country was surveyed.
 SURVEY_FIELDS = {"social_support", "freedom", "corruption"}
 
 
 def nearest_years(known, year, closest=1):
-    """Average of the k nearest known years, or None when none is close enough.
+    """[G1] Average of the k nearest known years, or None when none is close enough.
 
     known: {year: value}. Distance is the difference in years. closest=2 skips the years right
     next to the gap, which lets validate.py measure the error for longer gaps.
@@ -33,7 +35,10 @@ def nearest_years(known, year, closest=1):
 
 
 def fill_years(values):
-    """values: iso3, year, field, value, without the wrong values. Returns the new rows only."""
+    """values: iso3, year, field, value, without the wrong values. Returns the new rows only.
+
+    [G2] The new values are kept apart, so they are never neighbours of another gap.
+    """
     surveyed = set(
         values.loc[values["field"] == "happiness", ["iso3", "year"]].itertuples(index=False, name=None)
     )
@@ -41,7 +46,7 @@ def fill_years(values):
     for field, table in values.groupby("field"):
         if field in NOT_FILLED:
             continue
-        # Do not go beyond the years that the source covers.
+        # [G5] Do not go beyond the years that the source covers.
         years = range(table["year"].min(), table["year"].max() + 1)
         for iso3, country in table.groupby("iso3"):
             known = dict(zip(country["year"], country["value"]))
@@ -80,8 +85,9 @@ def nearest_cities(cities, scaled, city, field):
 
 
 def fill_rents(cities, fields):
-    """Fill a rent only when the city's other rent is known.
+    """[G6] Fill a rent only when the city's other rent is known.
 
+    [G7] The other prices are never filled.
     Without it, KNN was no better than the country's median. Returns {(city, field): value}.
     """
     scaled = standardise(cities[list(fields)])

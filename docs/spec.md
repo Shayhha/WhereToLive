@@ -133,7 +133,7 @@ The PDF asks for "enough data to demonstrate realistic usage" and gives no numbe
 
 ## 4. Cleaning decisions
 
-This section first gives the plan: what each dataset needs and in which order we do it. Sections 4.1 to 4.7 then explain each decision with its evidence.
+[cleaning_rules.md](cleaning_rules.md) lists every rule in short form with its ID in the code. This section gives the evidence behind them. It starts with the plan: what each dataset needs and in which order we do it. Sections 4.1 to 4.7 then explain each decision with its evidence.
 
 ### 4.0 Cleaning plan
 
@@ -171,7 +171,7 @@ This section first gives the plan: what each dataset needs and in which order we
 | `changes.csv` | Every value we repaired, filled or removed, with the original |
 | `summary.json` | All counts, used by the report |
 
-**Tests.** Each cleaning function gets a small test with a case from the real data: "Iran" must not match "Iraq", "Falkland Islands" must not match "Åland Islands", the 3 in 316, **3**, 295 must be flagged, Rwanda's 12.2 must be kept, a free bus ticket must be kept, and a gap with no year within 3 years must stay empty. More tests run the whole pipeline on the real data. They check the counts above, the primary and foreign keys, and a few known values. All 26 tests pass.
+**Tests.** Each cleaning function gets a small test with a case from the real data: "Iran" must not match "Iraq", "Falkland Islands" must not match "Åland Islands", the 3 in 316, **3**, 295 must be flagged, Rwanda's 12.2 must be kept, a free bus ticket must be kept, and a gap with no year within 3 years must stay empty. More tests run the whole pipeline on the real data. They check the counts above, the primary and foreign keys, and a few known values. All 27 tests pass.
 
 **How to run it**
 

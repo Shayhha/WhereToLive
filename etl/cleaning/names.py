@@ -17,22 +17,22 @@ import pandas as pd
 from .similarity import jaccard, levenshtein
 
 ALIASES = Path(__file__).with_name("aliases.csv")
-MIN_JACCARD = 0.45
+MIN_JACCARD = 0.45  # [N5]
 
 
 def normalise(name):
-    """Lowercase, without accents or punctuation: "Côte d'Ivoire" -> "cote d ivoire"."""
+    """[N2] Lowercase, without accents or punctuation: "Côte d'Ivoire" -> "cote d ivoire"."""
     ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
     return " ".join(re.sub(r"[^a-z ]", " ", ascii_name.lower()).split())
 
 
 def sort_words(name):
-    """"Korea, Republic of" and "Republic of Korea" become equal."""
+    """[N3] "Korea, Republic of" and "Republic of Korea" become equal."""
     return " ".join(sorted(normalise(name).split()))
 
 
 def read_aliases():
-    """name -> ISO code. An empty code means: known, but not one of our countries."""
+    """[N4] name -> ISO code. An empty code means [N6]: known, but not one of our countries."""
     with open(ALIASES, encoding="utf-8", newline="") as file:
         return {row["name"]: row["iso3"] for row in csv.DictReader(file)}
 
@@ -47,7 +47,7 @@ def match_names(names, iso, aliases):
     rows = []
     for name in sorted(names):
         if name in exact:
-            code, method = exact[name], "exact"
+            code, method = exact[name], "exact"  # [N1]
         elif normalise(name) in normalised:
             code, method = normalised[normalise(name)], "normalised"
         elif sort_words(name) in by_words:
@@ -76,7 +76,7 @@ def match_names(names, iso, aliases):
 
 
 def require_all_matched(matches):
-    """A new spelling must be added to aliases.csv, never dropped silently."""
+    """[N7] A new spelling must be added to aliases.csv, never dropped silently."""
     unmatched = matches.loc[matches["method"] == "unmatched", "name"].tolist()
     if unmatched:
         raise ValueError(f"Add these names to aliases.csv: {unmatched}")
@@ -90,5 +90,5 @@ def add_codes(table, matches):
 
 
 def clean_city_name(name):
-    """The source writes some names with a stray mark: "`Ajman" -> "Ajman"."""
+    """[N8] The source writes some names with a stray mark: "`Ajman" -> "Ajman"."""
     return " ".join(name.replace("`", "").split())

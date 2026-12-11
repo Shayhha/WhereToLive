@@ -1,5 +1,8 @@
 """Small cases taken from the real data. Run with: python -m pytest"""
 
+import re
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -180,3 +183,15 @@ def test_rent_is_filled_only_when_the_other_rent_is_known():
     assert set(filled) == {(0, "rent_center")}
     # the 5 nearest cities with a known rent are rows 2 to 6
     assert filled[0, "rent_center"] == pytest.approx(cities.loc[2:6, "rent_center"].mean())
+
+
+# --- documentation
+
+
+def test_every_rule_is_documented_and_in_the_code():
+    root = Path(__file__).resolve().parent.parent
+    document = (root / "docs" / "cleaning_rules.md").read_text("utf-8")
+    files = [root / "etl" / "clean.py", *(root / "etl" / "cleaning").glob("*.py")]
+    code = "".join(file.read_text("utf-8") for file in files)
+    documented = set(re.findall(r"^\| ([A-Z]\d) \|", document, re.MULTILINE))
+    assert documented == set(re.findall(r"\[([A-Z]\d)\]", code))

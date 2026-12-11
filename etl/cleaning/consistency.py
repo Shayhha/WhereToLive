@@ -2,11 +2,11 @@
 
 import pandas as pd
 
-FIRST_YEAR, LAST_YEAR = 1990, 2024
+FIRST_YEAR, LAST_YEAR = 1990, 2024  # [C4] 2025 is incomplete
 
 
 def complete_countries(iso):
-    """The ISO list lacks Kosovo, and Taiwan has no region."""
+    """[C1] The ISO list lacks Kosovo, and Taiwan has no region."""
     iso = iso.copy()
     taiwan = iso["iso3"] == "TWN"
     iso.loc[taiwan, ["name", "region", "continent"]] = ["Taiwan", "Eastern Asia", "Asia"]
@@ -15,7 +15,7 @@ def complete_countries(iso):
 
 
 def keep_known_countries(table, codes):
-    """Inclusion dependency: every iso3 must exist in Country.
+    """[C3] Inclusion dependency: every iso3 must exist in Country.
 
     Deletion-based repair: a group such as "Arab World" is not a country, so there is
     nothing to correct. Returns the kept rows and the codes that were removed.
@@ -29,7 +29,7 @@ def keep_years(table):
 
 
 def require_unique(table, key):
-    """Functional dependency: the key must determine the row."""
+    """[C6] Functional dependency: the key must determine the row."""
     repeated = table[table.duplicated(key, keep=False)]
     if len(repeated):
         raise ValueError(f"{key} appears more than once:\n{repeated.head()}")

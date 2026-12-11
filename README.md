@@ -8,6 +8,7 @@ The project is a database application built on real-world public data. The focus
 
 - [docs/design.md](docs/design.md): **start here.** What each table means, the parts to build, and how we satisfy the requirements
 - [sql/schema.sql](sql/schema.sql): the 5 database tables, ready for review
+- [docs/cleaning_rules.md](docs/cleaning_rules.md): every cleaning rule, why we chose it and where the code is
 - [docs/spec.md](docs/spec.md): datasets, every cleaning decision with its evidence, SQL schema and ranking formula
 - [docs/report.md](docs/report.md): the course report, updated after each step
 

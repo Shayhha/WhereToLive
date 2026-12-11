@@ -2,6 +2,8 @@
 
     python etl/clean.py        needs data/raw/, see download.py
 
+Marks such as [E1] are rule IDs. docs/cleaning_rules.md explains every rule and why we chose it.
+
 The order matters. Names come first, because everything else needs the country code. Errors
 come before gaps, so that a wrong value is never used to fill another one.
 
@@ -46,7 +48,7 @@ def clean_yearly(happiness, who, world_bank):
     values = consistency.keep_years(values)
     consistency.require_unique(values, YEAR_KEY)
 
-    wrong = errors.flag_yearly(values)
+    wrong = errors.flag_yearly(values)  # [E6] emptied here, then filled if possible
     removed, good = values[wrong], values[~wrong]
     filled = impute.fill_years(good)
 
@@ -63,7 +65,7 @@ def clean_cities(cities):
 
     wrong = errors.flag_prices(cities, CITY_FIELDS)
     original = cities.copy()
-    cities[CITY_FIELDS] = cities[CITY_FIELDS].mask(wrong)
+    cities[CITY_FIELDS] = cities[CITY_FIELDS].mask(wrong)  # [E6]
     filled = impute.fill_rents(cities, CITY_FIELDS)
 
     flagged = [(city, field) for field in CITY_FIELDS for city in cities.index[wrong[field]]]
@@ -81,7 +83,7 @@ def clean_cities(cities):
     for (city, field), value in filled.items():
         cities.at[city, field] = value
 
-    cities = cities[cities[CITY_FIELDS].notna().any(axis=1)]  # no price at all: nothing to show
+    cities = cities[cities[CITY_FIELDS].notna().any(axis=1)]  # [G8]
     return cities, label_changes(pd.DataFrame(rows), "City")
 
 
@@ -111,7 +113,7 @@ def clean():
     iso = sources.read_iso()
     happiness, who, cities = sources.read_happiness(), sources.read_who(), sources.read_cities()
     world_bank, climate = sources.read_world_bank(), sources.read_climate()
-    climate["iso3"] = climate["iso3"].replace("KSV", "XKX")  # this source's code for Kosovo
+    climate["iso3"] = climate["iso3"].replace("KSV", "XKX")  # [C1] this source's code
     rows_read = {
         "happiness": happiness.groupby(["country", "year"]).ngroups,
         "who_adult_mortality": int((who["field"] == "adult_mortality").sum()),
@@ -125,7 +127,8 @@ def clean():
     names.require_all_matched(matches)
     happiness, who, cities = (names.add_codes(t, matches) for t in (happiness, who, cities))
 
-    # 3. Consistency. Our countries are those with at least one yearly value.
+    # 3. Consistency
+    # [C5] The World Bank's life expectancy wins. We only count how often WHO disagrees.
     countries = consistency.complete_countries(iso)
     world_bank, groups = consistency.keep_known_countries(world_bank, countries["iso3"])
     shared, conflicts = consistency.compare_sources(
@@ -136,11 +139,12 @@ def clean():
 
     # 4 and 5. Errors and gaps
     yearly, yearly_changes = clean_yearly(happiness, who, world_bank)
-    countries = countries[countries["iso3"].isin(yearly["iso3"])]
+    countries = countries[countries["iso3"].isin(yearly["iso3"])]  # [C2]
     climate, other_places = consistency.keep_known_countries(climate, countries["iso3"])
     climate = consistency.keep_years(climate)
     consistency.require_unique(climate, ["iso3", "year", "month"])
     if climate.isna().any(axis=None):
+        # [G9]
         raise ValueError("The climate data has gaps, which this pipeline does not handle.")
     cities, _ = consistency.keep_known_countries(cities, countries["iso3"])
     rows_read["cities_in_scope"] = len(cities)
