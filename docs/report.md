@@ -75,7 +75,7 @@ We used KNN imputation. For yearly values, the neighbours are the same country's
 | KNN on GDP, life expectancy and year | 5.0 | 3.28 |
 | **KNN on the same country's nearest years** | **1.9** | **0.55** |
 
-When whole 3-year blocks were hidden, the errors rose to 2.9 and 0.87. This filled 6,026 yearly values, 7.1% of them. We did not impute happiness scores or inflation, where the method was barely better than the mean.
+When whole 3-year blocks were hidden, the errors rose to 2.8 and 0.86. This filled 6,026 yearly values, 7.1% of them. For 1,702 of them, past the end of a country's data, the near years lie on one side only, so we use just the nearest: for internet users it is 2.7 points off, against 3.5 for the average of three. Without these fills, the Balanced preset could rank 65 countries in 2023 instead of 101. We did not impute happiness scores or inflation, where the method was barely better than the mean.
 
 For city rents, the neighbours are the 5 closest cities of the same country, by Euclidean distance over the other prices. This was about 17% off, against 26% for the country median. When a city had no rent and no salary at all, KNN was no better than the median, so we fill a rent only if the city's other rent is known (320 values). All other gaps were left empty.
 
@@ -117,7 +117,7 @@ GROUP BY a.iso3, a.indicator;
 
 The score is the weighted average of the points, 100 × Σ(importance × equal_or_worse) / (ranked countries × Σ importance), and a country's rank is one more than the number of countries with a higher score. Dividing only once keeps equal scores exactly equal, so tied countries share a rank. The window functions we tried first computed in floating point and split six such ties.
 
-With equal importance for happiness, freedom, GDP, life expectancy, homicides and unemployment, 101 countries can be ranked. Kuwait (88.4), Norway (88.3) and the United Arab Emirates (87.0) lead. The other 116 are listed with the indicators they lack.
+With equal importance for happiness, freedom, GDP, life expectancy, homicides and unemployment, 101 countries can be ranked. Kuwait (88.4), Norway (88.1) and the United Arab Emirates (86.3) lead. The other 116 are listed with the indicators they lack.
 
 **Safe countries with a mild, dry January.** Joins four tables and filters groups by their 10-year average. It returns 10 countries, among them Morocco, Oman and Hong Kong.
 

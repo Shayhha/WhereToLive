@@ -70,7 +70,7 @@ python etl/clean.py
 python etl/load.py
 ```
 
-**Did we get the same data?** `clean.py` prints a `fingerprint`. Ours is **`aa8899778fea`**. If yours is different, a source was probably updated: compare `data/raw/manifest.json` on both computers.
+**Did we get the same data?** `clean.py` prints a `fingerprint`. Ours is **`85bac2ef7a8f`**. If yours is different, a source was probably updated: compare `data/raw/manifest.json` on both computers.
 
 `load.py` creates the database `wheretolive` and should report 103,791 rows. Running it again rebuilds the 5 tables from the clean files.
 

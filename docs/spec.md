@@ -184,7 +184,7 @@ python etl/load.py
 python -m pytest
 ```
 
-`clean.py` prints a fingerprint of the clean data, currently `aa8899778fea`, so two computers can check that they have the same tables. `load.py` creates the tables and loads them in one transaction: if a row breaks a constraint, the database stays as it was.
+`clean.py` prints a fingerprint of the clean data, currently `85bac2ef7a8f`, so two computers can check that they have the same tables. `load.py` creates the tables and loads them in one transaction: if a row breaks a constraint, the database stays as it was.
 
 Cleaning takes about 4 seconds. If a source changes, or a new country name appears, the pipeline stops and says what to fix instead of dropping rows silently.
 
@@ -294,6 +294,7 @@ Zeros are also kept where they are possible, such as no internet users in 1990. 
 - Neighbours are rows of the **same country**.
 - Distance is the difference in years, which is Euclidean distance in one dimension.
 - k = 3, and no neighbour may be more than 3 years away.
+- When all neighbours in range lie on one side of the gap, as after a country's last real value, only the nearest is used (k = 1). See *Past the end of a series* below.
 - With no neighbour in range, the value stays missing.
 - Filled values are never used as neighbours for other gaps.
 
@@ -308,10 +309,23 @@ Zeros are also kept where they are possible, such as no internet users in 1990. 
 
 Real gaps often last several years, so we repeated the test while hiding 3-year blocks. That harder error is in the table below.
 
+**Past the end of a series.** 1,702 of the 6,026 yearly fills lie before a country's first real value or after its last, mostly in recent years that the sources have not published yet. There the 3 nearest years all lie on one side and further back in time, so their average pulls the estimate into the past. We hid each country's first and last real value and estimated it from the years 1 to 3 before or after it:
+
+| Indicator | Average of 3 years | Nearest year (chosen) | Overall mean |
+|---|---|---|---|
+| Internet users (%) | 3.47 | **2.73** | 39.3 |
+| GDP per person | 1,762 | **1,470** | 18,625 |
+| Unemployment (%) | 1.09 | **0.89** | 4.75 |
+| Secondary enrolment (%) | 4.25 | **3.76** | 26.5 |
+| Homicides | 2.50 | **2.38** | 7.85 |
+| Physicians | 0.195 | **0.177** | 1.41 |
+
+The nearest year is more accurate for 7 of the 9 indicators we fill, and at most 0.001 worse for the other two, freedom and social support. Dropping these fills instead would cut the countries that the Balanced preset can rank in 2023 from 101 to 65. `validate.py` repeats this check as `series_ends`.
+
 **When we do not impute**
 - **Happiness score.** It is the main thing users compare, so it is always a real survey result.
 - **A survey indicator in a year without a survey.** We only fill a question missing from a survey that took place.
-- **Inflation.** The method is unreliable here: its error is 70% of the error from simply using the mean. For every indicator we do impute, the figure is 46% or less.
+- **Inflation.** The method is unreliable here: its error is 74% of the error from simply using the mean. For every indicator we do impute, the figure is 47% or less.
 - **Years before an indicator's first year or after its last.**
 
 **Result per indicator.** "Missing" counts all 217 countries over the indicator's own years. "Error" is the average error with 3-year blocks hidden.
@@ -319,19 +333,19 @@ Real gaps often last several years, so we repeated the test while hiding 3-year 
 | Indicator | Original | Repaired | Imputed | Missing | Error | Error of the mean |
 |---|---|---|---|---|---|---|
 | Happiness score | 2,359 | 0 | 0 | 1,764 | not imputed | |
-| Social support | 2,346 | 0 | 12 | 1,765 | 0.034 | 0.101 |
+| Social support | 2,346 | 0 | 12 | 1,765 | 0.035 | 0.101 |
 | Freedom | 2,323 | 0 | 33 | 1,767 | 0.050 | 0.107 |
-| Corruption | 2,234 | 0 | 56 | 1,833 | 0.047 | 0.128 |
-| GDP per person | 6,792 | 0 | 46 | 757 | 973 | 17,714 |
-| Unemployment | 6,315 | 0 | 9 | 1,054 | 0.87 | 5.0 |
+| Corruption | 2,234 | 0 | 56 | 1,833 | 0.048 | 0.128 |
+| GDP per person | 6,792 | 0 | 46 | 757 | 942 | 17,714 |
+| Unemployment | 6,315 | 0 | 9 | 1,054 | 0.86 | 5.0 |
 | Inflation | 6,024 | 0 | 0 | 1,571 | not imputed | |
 | Life expectancy | 7,560 | 0 | 0 | 35 | no gaps in range | |
 | Infant mortality | 6,860 | 0 | 0 | 735 | no gaps in range | |
-| Physicians | 3,874 | 2 | 2,351 | 1,151 | 0.120 | 1.33 |
-| Adult mortality | 2,449 | 448 | 0 | 575 | 8.9 | 93.7 |
-| Secondary enrolment | 4,395 | 0 | 1,533 | 1,667 | 3.2 | 25.5 |
-| Homicides | 4,061 | 0 | 1,101 | 2,216 | 1.32 | 7.5 |
-| Internet users | 6,214 | 0 | 885 | 496 | 2.93 | 28.0 |
+| Physicians | 3,874 | 2 | 2,351 | 1,151 | 0.119 | 1.33 |
+| Adult mortality | 2,449 | 448 | 0 | 575 | 8.5 | 93.7 |
+| Secondary enrolment | 4,395 | 0 | 1,533 | 1,667 | 3.0 | 25.5 |
+| Homicides | 4,061 | 0 | 1,101 | 2,216 | 1.31 | 7.5 |
+| Internet users | 6,214 | 0 | 885 | 496 | 2.82 | 28.0 |
 | Air pollution | 6,800 | 0 | 0 | 578 | no gaps in range | |
 | Population | 7,560 | 0 | 0 | 35 | no gaps in range | |
 | **Total: 84,642** | **78,166** | **450** | **6,026** | | | |

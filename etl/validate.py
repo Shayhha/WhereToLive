@@ -4,7 +4,8 @@
 
 1. Adult mortality: compare what we flagged and repaired with the official WHO data.
 2. Yearly gaps: hide known values, fill them, and measure the error.
-3. City rents: the same, with the nearest cities.
+3. Series ends: the same for fills before a country's first or after its last real value.
+4. City rents: the same, with the nearest cities.
 
 Writes data/clean/validation.json. The random choices use fixed seeds, so every run is equal.
 """
@@ -87,6 +88,35 @@ def check_years(country_year, changes):
     return results
 
 
+def check_series_ends(country_year, changes):
+    """Fills before a country's first or after its last real value see real years on one side.
+
+    Hide each country's first and last real value, and estimate it from the years 1 to 3 after or
+    before it, as such a fill would be made. Only for the fields that we fill.
+    """
+    estimated = changes[(changes["table"] == "CountryYear") & (changes["action"] != "removed")]
+    filled_fields = set(estimated.loc[estimated["action"] == "filled", "field"])
+    estimated = set(estimated[["iso3", "year", "field"]].itertuples(index=False, name=None))
+    results = {}
+    for field in [f for f in YEAR_FIELDS if f in filled_fields]:
+        real = {}
+        for iso3, year, value in country_year[["iso3", "year", field]].dropna().itertuples(index=False):
+            if (iso3, year, field) not in estimated:
+                real.setdefault(iso3, {})[year] = float(value)
+        mean = np.mean([value for years in real.values() for value in years.values()])
+        knn, overall = [], []
+        for years in real.values():
+            for target, after in ((max(years), False), (min(years), True)):
+                for gap in (1, 2, 3):
+                    side = {y: v for y, v in years.items() if (y >= target + gap if after else y <= target - gap)}
+                    guess = impute.nearest_years(side, target)
+                    if guess is not None:
+                        knn.append(abs(guess - years[target]))
+                        overall.append(abs(mean - years[target]))
+        results[field] = {"knn": float(np.mean(knn)), "overall_mean": float(np.mean(overall))}
+    return results
+
+
 def check_rents(cities, changes):
     """Hide known rents and estimate them from similar cities. Average of several rounds."""
     cities = cities.copy()
@@ -137,6 +167,7 @@ def main():
     result = {
         "adult_mortality": check_mortality(country_year, changes),
         "yearly_gaps": check_years(country_year, changes),
+        "series_ends": check_series_ends(country_year, changes),
         "city_rents": check_rents(cities, changes),
     }
     (CLEAN_DIR / "validation.json").write_text(json.dumps(result, indent=2), "utf-8")

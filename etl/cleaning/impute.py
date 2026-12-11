@@ -27,11 +27,17 @@ def nearest_years(known, year, closest=1):
 
     known: {year: value}. Distance is the difference in years. closest=2 skips the years right
     next to the gap, which lets validate.py measure the error for longer gaps.
+
+    [G10] When the near years all lie on one side of the gap, as after a country's last real
+    value, only the nearest one is used (k = 1). The others lie further back in time and would
+    pull the estimate into the past, which matters for values that keep rising.
     """
-    near = [(abs(y - year), y) for y in known if closest <= abs(y - year) <= MAX_YEARS_AWAY]
+    near = sorted((abs(y - year), y) for y in known if closest <= abs(y - year) <= MAX_YEARS_AWAY)
     if not near:
         return None
-    return float(np.mean([known[y] for _, y in sorted(near)[:YEARS_K]]))
+    one_side = all(y < year for _, y in near) or all(y > year for _, y in near)
+    k = 1 if one_side else YEARS_K
+    return float(np.mean([known[y] for _, y in near[:k]]))
 
 
 def fill_years(values):

@@ -15,7 +15,7 @@ python etl/validate.py     measure how accurate the result is
 python etl/load.py         create the tables and load them
 ```
 
-`clean.py` prints a fingerprint. It must be **`aa8899778fea`** on both our computers. If it is not, a source was updated or a rule was changed.
+`clean.py` prints a fingerprint. It must be **`85bac2ef7a8f`** on both our computers. If it is not, a source was updated or a rule was changed.
 
 ## What the cleaning changes
 
@@ -97,8 +97,9 @@ Code: [impute.py](../etl/cleaning/impute.py)
 | ID | Rule | Filled | Why |
 |---|---|---|---|
 | G1 | Fill a yearly gap with the average of the same country's 3 nearest years, at most 3 years away. The application marks these values as estimates. | 6,026 | A country changes slowly, so its nearest years are the best neighbours. For internet users the error was 1.9 points, against 28.7 for the overall mean. |
+| G10 | When the near years all lie on one side of the gap, as after a country's last real value, use only the nearest one. | 1,702 of the 6,026 | The other years lie further back in time and pull the estimate into the past. For internet users this cut the error past the end of a series from 3.5 to 2.7 points. Dropping these fills instead would cut the countries the Balanced preset can rank in 2023 from 101 to 65. |
 | G2 | Use only original values as neighbours. | | An estimate built on estimates would drift from the truth. |
-| G3 | Never fill happiness or inflation. | | Happiness is what users compare, so it must be a real survey result. For inflation, the KNN error is 70% of the error of the overall mean, which is too weak. |
+| G3 | Never fill happiness or inflation. | | Happiness is what users compare, so it must be a real survey result. For inflation, the KNN error is 74% of the error of the overall mean, which is too weak. |
 | G4 | Fill social support, freedom and corruption only in a year with a survey. | 101 | We complete a survey that took place. We do not invent one. |
 | G5 | Never fill before a field's first year or after its last one. | | There is no data on one side, so it would be a guess. |
 | G6 | Fill a city's rent with the average of the 5 most similar cities in the same country, only when its other rent is known. | 320 | It is about 17% off, against 26% for the country's median. Without the other rent it was no better than the median. |

@@ -160,6 +160,13 @@ def test_nearest_years():
     assert impute.nearest_years({2000: 1.0}, 2004) is None
 
 
+def test_after_the_last_real_year_only_the_nearest_counts():
+    rising = {2018: 50.0, 2019: 60.0, 2020: 70.0}
+    assert impute.nearest_years(rising, 2021) == 70  # not 60, the average of all three
+    assert impute.nearest_years(rising, 2017) == 50  # the same before the first year
+    assert impute.nearest_years({2018: 50.0, 2020: 70.0, 2021: 80.0}, 2019) == pytest.approx(200 / 3)
+
+
 def test_gaps_are_filled_only_where_allowed():
     assert impute.fill_years(yearly("internet_users", [10, None, 20]))["value"].tolist() == [15]
     for field in impute.NOT_FILLED:
