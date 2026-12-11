@@ -26,10 +26,10 @@ def test_row_and_value_counts(result):
         "country": 217,
         "country_year": 7576,
         "climate": 91140,
-        "city": 4841,
+        "city": 4840,
     }
-    assert summary["total_values"] == 294862
-    assert summary["changes"] == {"filled": 6346, "repaired": 450, "removed": 36}
+    assert summary["total_values"] == 294856
+    assert summary["changes"] == {"filled": 6345, "repaired": 450, "removed": 36, "moved": 4, "merged": 1}
 
 
 def test_primary_keys(result):
@@ -66,3 +66,15 @@ def test_known_values(result):
     assert ("SLB", "Honiara") in cities.index and cities["internet"].max() < 1000
     assert cities.at[("AFG", "Kabul"), "internet"] == 715.63  # high, but enough people reported it
     assert (cities.loc["LUX", "transport_ticket"] == 0).any()  # free transport is kept
+
+
+def test_one_row_per_place(result):
+    tables, _ = result
+    cities = tables["city"]
+    found = cities["geonames_id"].dropna()
+    assert found.is_unique and len(found) > 4700
+    by_name = cities.set_index(["iso3", "name"])
+    assert by_name.at[("USA", "Manhattan"), "geonames_id"] == 4274994  # Kansas, by its prices
+    assert ("MEX", "Zihuatanejo") in by_name.index and ("MEX", "Ixtapa Zihuatanejo") not in by_name.index
+    assert ("COD", "Kinshasa") in by_name.index  # the source wrote "Congo" for both Congos
+    assert by_name.at[("USA", "Brooklyn"), "part_of"] == by_name.at[("USA", "New York"), "city_id"]

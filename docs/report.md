@@ -32,8 +32,9 @@ The user sets the importance of each indicator from 0 to 5. Each value becomes 0
 | [ISO 3166 country list](https://github.com/lukes/ISO-3166-Countries-with-Regional-Codes) (GitHub, CC BY-SA 4.0) | Country codes and regions | 249 countries |
 | [World Happiness Report 2015–2019](https://www.kaggle.com/datasets/unsdsn/world-happiness) (Kaggle) | Additional country-name spellings | 5 files |
 | [WHO Global Health Observatory](https://www.who.int/data/gho) (official API) | Checking our repairs only | 4,440 rows per indicator |
+| [GeoNames](https://www.geonames.org/) (CC BY 4.0) | One place per city, its coordinates, and the city a borough belongs to | 237,779 places |
 
-The integrated database has 103,791 rows in five tables. They hold 294,862 values: 288,066 original, 450 repaired and 6,346 imputed.
+The integrated database has 103,790 rows in five tables. They hold 294,856 values: 288,061 original, 450 repaired and 6,345 imputed.
 
 The yearly happiness reports publish three-year averages, while the history file holds single-year scores. We confirmed this by recomputing the averages, and used the yearly files for names only.
 
@@ -47,7 +48,7 @@ The cleaning runs in a fixed order: match names, remove rows that are not countr
 | WHO (Kaggle) | Country names, 479 values with lost digits | 2,928 → 2,897 |
 | World Bank | 49 groups mixed with countries, gaps | 7,560 → 7,560 |
 | Climate | Different code for Kosovo, 29 places out of scope | 91,140 → 91,140 |
-| City prices | Country names, impossible prices, gaps | 4,956 → 4,841 |
+| City prices | Country names, one town twice, cities in the wrong country, impossible prices, gaps | 4,956 → 4,840 |
 
 ### 3.1 Entity resolution
 
@@ -55,13 +56,15 @@ The happiness, WHO and city files contain 260 spellings of country names. We mat
 
 String similarity alone was unsafe. "Iran" is one edit from "Iraq", and Jaccard matches "Falkland Islands" to "Åland Islands" (0.62) more strongly than "United States" to its full name (0.50). No threshold separates the two, so the manual list runs before Jaccard. It is also needed for names such as "Ivory Coast", which shares too few letters with "Côte d'Ivoire".
 
+Cities need more than a key on (country, name), which only compares text: "Ixtapa Zihuatanejo" and "Zihuatanejo" are one town, and "Manhattan" is both a borough of New York and a town in Kansas. We matched every city to a place in GeoNames, which gives each place an id, its other names and its population; 4,905 of 4,945 cities found a place. `City.geonames_id` is `UNIQUE`, so the database refuses one place twice, and the town listed twice was merged. When several places share a name, a town beats a district of a bigger place, so "Salamanca" is the Spanish city and not a district of Madrid. Manhattan's prices are a small town's, so a reviewed list sends it to Kansas. Edit distance proposed matches for misspellings such as "Courbevoic", but 5 of its 23 were wrong (Gwacheon is not Hwacheon), so a person checked each. The second source also exposed an error: the city file writes both Congos as "Congo", so Kinshasa had been put in the Republic of the Congo. Four such cities were moved to their real country.
+
 ### 3.2 Inconsistent data
 
 - **Inclusion dependency.** The World Bank files mix countries with 49 groups such as "Arab World". These violate the inclusion dependency from each data table to `Country[iso3]` and were deleted.
 - **Functional dependency.** `country, year → life expectancy` is violated between sources: WHO and World Bank values differ by more than 3 years in 420 of 2,928 pairs. We kept the World Bank value, which is closer to the official WHO figures (average difference 1.24 years, against 1.82).
 - **Erroneous values.** Some adult mortality values have lost digits, for example 316, 3, 295 in consecutive years. We flagged values below a third of the country's median. For city prices we flagged values more than 10 times away from the country's median, with a wider limit for countries with few cities, but never in a city with enough reports. Two values for doctors per 1,000 people were flagged by hand. This caught internet for $485,992 a month. Of 486 flagged values, 450 were repaired by update, keeping the original. The other 36 could not be filled reliably and were left empty.
 
-We checked the adult mortality rule against official WHO data. Every flagged value was wrong by more than 50%. The 448 repaired values went from an average error of 179.1 to 30.8. The rule misses 93 wrong values, which remain in the database.
+We checked the adult mortality rule against official WHO data. Every flagged value was wrong by more than 50%. The 448 repaired values went from an average error of 179.1 to 30.6. The rule misses 93 wrong values, which remain in the database.
 
 Not every outlier is an error. Rwanda's life expectancy of 12.2 in 1994 reflects the genocide, so we did not apply the rule to World Bank data. A transport ticket of $0 is also real in some places, such as Luxembourg.
 
@@ -77,7 +80,7 @@ We used KNN imputation. For yearly values, the neighbours are the same country's
 
 When whole 3-year blocks were hidden, the errors rose to 2.8 and 0.86. This filled 6,026 yearly values, 7.1% of them. For 1,702 of them, past the end of a country's data, the near years lie on one side only, so we use just the nearest: for internet users it is 2.7 points off, against 3.5 for the average of three. Without these fills, the Balanced preset could rank 65 countries in 2023 instead of 101. We did not impute happiness scores or inflation, where the method was barely better than the mean.
 
-For city rents, the neighbours are the 5 closest cities of the same country, by Euclidean distance over the other prices. This was about 17% off, against 26% for the country median. When a city had no rent and no salary at all, KNN was no better than the median, so we fill a rent only if the city's other rent is known (320 values). All other gaps were left empty.
+For city rents, the neighbours are the 5 closest cities of the same country, by Euclidean distance over the other prices. This was about 18% off, against 26% for the country median. When a city had no rent and no salary at all, KNN was no better than the median, so we fill a rent only if the city's other rent is known (319 values). All other gaps were left empty.
 
 53 of the 217 countries have no happiness score in any year. We tested estimating them with KNN on GDP, life expectancy, unemployment and internet use. The average error was 0.55 points, but the typical ranking error was 14 places, so we left them empty and made happiness an optional indicator.
 
@@ -93,7 +96,7 @@ Keeping only country-years with a happiness score and all World Bank indicators 
 | `Country` | A country or territory | `iso3` | `region_id` | 217 |
 | `CountryYear` | A country in one year, with 16 indicators | `(iso3, year)` | `iso3` | 7,576 |
 | `Climate` | A country in one month: temperature, rain | `(iso3, year, month)` | `iso3` | 91,140 |
-| `City` | A city, with 7 prices | `city_id` | `iso3` | 4,841 |
+| `City` | A city, with 7 prices and its GeoNames place | `city_id` | `iso3`, `part_of` | 4,840 |
 
 *To add: the ER diagram in the lecture's notation, exported as an image.*
 

@@ -33,6 +33,8 @@ ISO_LIST = (
     "https://raw.githubusercontent.com/lukes/"
     "ISO-3166-Countries-with-Regional-Codes/master/all/all.csv"
 )
+# Every place in the world with 500 people or more, and the names of states and provinces.
+GEONAMES = "https://download.geonames.org/export/dump/"
 
 # folder -> (Kaggle dataset, files we expect inside the zip)
 KAGGLE_DATASETS = {
@@ -112,10 +114,18 @@ def climate_file():
     return {"monthly.json": body}
 
 
+def geonames_files():
+    """The reference list of places, for the cities. The places file comes as a zip."""
+    with zipfile.ZipFile(io.BytesIO(fetch(GEONAMES + "cities500.zip"))) as archive:
+        places = archive.read("cities500.txt")
+    return {"cities500.txt": places, "admin1CodesASCII.txt": fetch(GEONAMES + "admin1CodesASCII.txt")}
+
+
 def build_jobs():
     """List of (label, folder, expected file names, function returning {name: bytes})."""
     jobs = [
-        ("ISO country list", "iso", ["countries.csv"], lambda: {"countries.csv": fetch(ISO_LIST)})
+        ("ISO country list", "iso", ["countries.csv"], lambda: {"countries.csv": fetch(ISO_LIST)}),
+        ("GeoNames places", "geonames", ["cities500.txt", "admin1CodesASCII.txt"], geonames_files),
     ]
     for folder, (dataset, files) in KAGGLE_DATASETS.items():
         jobs.append((dataset, folder, files, lambda d=dataset, f=files: kaggle_files(d, f)))

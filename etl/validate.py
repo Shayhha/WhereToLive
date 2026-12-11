@@ -120,7 +120,7 @@ def check_series_ends(country_year, changes):
 def check_rents(cities, changes):
     """Hide known rents and estimate them from similar cities. Average of several rounds."""
     cities = cities.copy()
-    estimated = changes[(changes["table"] == "City") & (changes["action"] != "removed")]
+    estimated = changes[(changes["table"] == "City") & changes["action"].isin(["filled", "repaired"])]
     position = {key: i for i, key in zip(cities.index, zip(cities["iso3"], cities["name"]))}
     for row in estimated.itertuples():
         cities.at[position[row.iso3, row.city], row.field] = np.nan
@@ -161,6 +161,9 @@ def _hide_prices(cities, field, hide, needed):
 def main():
     country_year = pd.read_csv(CLEAN_DIR / "country_year.csv")
     changes = pd.read_csv(CLEAN_DIR / "changes.csv")
+    # Merged and moved cities log a name or a code there; the checks below need only numbers.
+    for column in ("original", "new"):
+        changes[column] = pd.to_numeric(changes[column], errors="coerce")
     # keep_default_na=False for text: no city or code may turn into a missing value.
     empty = {field: [""] for field in CITY_FIELDS}
     cities = pd.read_csv(CLEAN_DIR / "city.csv", keep_default_na=False, na_values=empty)

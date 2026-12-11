@@ -9,6 +9,7 @@ come before gaps, so that a wrong value is never used to fill another one.
 
 Writes to data/clean/: region, country, country_year, climate and city (.csv), and
     name_matches.csv   every country name, its code and how it was matched
+    city_matches.csv   every city, its GeoNames place and how it was found, for checking
     changes.csv        every value we repaired, filled or removed, with the original
     summary.json       the counts used in the report
 """
@@ -19,7 +20,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from cleaning import consistency, errors, impute, names, sources
+from cleaning import consistency, errors, impute, names, places, sources
 
 CLEAN_DIR = Path(__file__).resolve().parent.parent / "data" / "clean"
 CITY_FIELDS = list(sources.CITY_FIELDS.values())
@@ -57,11 +58,27 @@ def clean_yearly(happiness, who, world_bank):
     return pd.concat([good, filled], ignore_index=True), label_changes(changes, "CountryYear")
 
 
-def clean_cities(cities):
-    """Repair and fill the city prices. Returns (cities, changes)."""
+def clean_cities(cities, place_list, alpha2):
+    """Match, repair and fill the cities. Returns (cities, matches, changes)."""
     cities = cities.assign(name=cities["name"].map(names.clean_city_name))
     cities = cities.sort_values(["iso3", "name"]).reset_index(drop=True)
     consistency.require_unique(cities, ["iso3", "name"])
+
+    # Entity resolution: one GeoNames place per city, then one row per place
+    matches = places.match_cities(cities, place_list, alpha2, places.read_decisions())
+    moved = [
+        {"table": "City", "iso3": new, "city": city, "field": "iso3", "action": "moved",
+         "original": old, "new": new}
+        for city, old, new in zip(matches["city"], matches["moved_from"], matches["iso3"]) if old
+    ]  # [P7] a city that the source put in the wrong country
+    cities = cities.assign(iso3=matches["iso3"]).join(matches[["geonames_id", "latitude", "longitude"]])
+    cities = cities.sort_values(["iso3", "name"])
+    consistency.require_unique(cities, ["iso3", "name"])
+    cities, merged = places.merge_same_places(cities, CITY_FIELDS)
+    consistency.require_unique(cities[cities["geonames_id"].notna()], ["geonames_id"])
+    matches["merged_into"] = ""
+    for row, kept in merged:
+        matches.at[row.name, "merged_into"] = kept["name"]
 
     wrong = errors.flag_prices(cities, CITY_FIELDS)
     original = cities.copy()
@@ -84,7 +101,13 @@ def clean_cities(cities):
         cities.at[city, field] = value
 
     cities = cities[cities[CITY_FIELDS].notna().any(axis=1)]  # [G8]
-    return cities, label_changes(pd.DataFrame(rows), "City")
+    merges = [
+        {"table": "City", "iso3": row["iso3"], "city": row["name"], "field": "city",
+         "action": "merged", "original": row["name"], "new": kept["name"]}
+        for row, kept in merged
+    ]  # [P5] the deleted row, and the row that was kept in its place
+    changes = pd.concat([label_changes(pd.DataFrame(rows), "City"), pd.DataFrame(merges), pd.DataFrame(moved)])
+    return cities, matches, changes
 
 
 def label_changes(changes, table):
@@ -148,14 +171,17 @@ def clean():
         raise ValueError("The climate data has gaps, which this pipeline does not handle.")
     cities, _ = consistency.keep_known_countries(cities, countries["iso3"])
     rows_read["cities_in_scope"] = len(cities)
-    cities, city_changes = clean_cities(cities)
+    cities, city_matches, city_changes = clean_cities(cities, sources.read_places(), sources.read_alpha2())
 
     # 6. One table per database table
     country_year = yearly.pivot(index=["iso3", "year"], columns="field", values="value")
     country_year = country_year[YEAR_FIELDS].reset_index()
     country_year["population"] = country_year["population"].round().astype("Int64")
-    cities = cities[["name", "iso3", *CITY_FIELDS, "enough_data"]]
+    cities = cities[["name", "iso3", "geonames_id", "latitude", "longitude", *CITY_FIELDS, "enough_data"]]
     cities.insert(0, "city_id", range(1, len(cities) + 1))
+    cities = places.add_parts(cities, places.read_parts())  # [P6]
+    cities = cities[["city_id", "name", "iso3", "geonames_id", "latitude", "longitude", "part_of",
+                     *CITY_FIELDS, "enough_data"]]
     regions = consistency.region_table(countries)
     tables = {
         "region": regions,
@@ -184,12 +210,19 @@ def clean():
         "original_values": values - actions["repaired"] - actions["filled"],
         "changes": actions,
         "names": {key: int(n) for key, n in matches["method"].value_counts().items()},
+        "city_places": {
+            **{key: int(n) for key, n in city_matches["method"].value_counts().items()},
+            "ambiguous": int(city_matches["ambiguous"].sum()),
+            "merged": int((city_matches["merged_into"] != "").sum()),
+            "parts": int(cities["part_of"].notna().sum()),
+        },
         "world_bank_groups_removed": len(groups),
         "climate_places_removed": len(other_places),
         "life_expectancy_shared": shared,
         "life_expectancy_conflicts": conflicts,
     }
-    return {**tables, "name_matches": matches, "changes": changes}, summary
+    tables_and_logs = {**tables, "name_matches": matches, "city_matches": city_matches, "changes": changes}
+    return tables_and_logs, summary
 
 
 def main():

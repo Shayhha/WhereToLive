@@ -15,19 +15,21 @@ python etl/validate.py     measure how accurate the result is
 python etl/load.py         create the tables and load them
 ```
 
-`clean.py` prints a fingerprint. It must be **`85bac2ef7a8f`** on both our computers. If it is not, a source was updated or a rule was changed.
+`clean.py` prints a fingerprint. It must be **`dcd9c43aa970`** on both our computers. If it is not, a source was updated or a rule was changed.
 
 ## What the cleaning changes
 
 | | Count |
 |---|---|
-| Original values kept | 288,066 |
+| Original values kept | 288,061 |
 | Wrong values repaired | 450 |
 | Wrong values left empty | 36 |
-| Missing values filled | 6,346 |
-| Rows written | 103,791 |
+| Missing values filled | 6,345 |
+| Cities moved to their real country | 4 |
+| Cities that were the same place as another, merged | 1 |
+| Rows written | 103,790 |
 
-`data/clean/changes.csv` lists every repaired, filled or emptied value with the original, and `data/clean/name_matches.csv` lists how every country name was matched.
+`data/clean/changes.csv` lists every repaired, filled or emptied value with the original, and every moved or merged city. `data/clean/name_matches.csv` lists how every country name was matched, and `data/clean/city_matches.csv` how every city was placed.
 
 **The order matters.** Names come first, because every other step needs the country code. Errors come before gaps, so that a wrong value is never used to fill another one.
 
@@ -61,6 +63,24 @@ The sources spell country names in 260 ways. Each method only sees the names tha
 | N8 | Remove the stray `` ` `` from city names. | 16 cities | It is a typing mark in the source: "`Ajman" is Ajman. |
 
 We also compute the Levenshtein distance of every match, but only for checking. It cannot decide alone, because "Iran" is one edit from "Iraq".
+
+## 2b. City places (entity resolution)
+
+Code: [places.py](../etl/cleaning/places.py), [city_places.csv](../etl/cleaning/city_places.csv), [city_parts.csv](../etl/cleaning/city_parts.csv)
+
+The city file has only a name and a country. A key on (country, name) stops the same name twice, but not the same place under two names, such as "NYC" and "New York City". GeoNames, a public list of 237,779 places, does for cities what the ISO list does for countries: it gives every place an id, its other names, its state, coordinates and population. The database keeps the id as `geonames_id` with `UNIQUE`, so it refuses one place twice.
+
+| ID | Rule | Cities | Why |
+|---|---|---|---|
+| P1 | Match a city to a GeoNames place in the same country with the same name after normalising. Use other names only when no main name fits. | 4,656 by main name, 214 by other name | Other names find "New York" (New York City), "Aarhus" (Århus) and renamed towns such as Nelspruit (Mbombela). |
+| P2 | When several places fit, prefer a town over a district of a bigger place, then the largest. | | A cost-of-living site lists towns. Without this rule "Salamanca" was a district of Madrid, "Williamsburg" a part of Brooklyn and "Hollywood" a part of Los Angeles, instead of the towns in Castile, Virginia and Florida. |
+| P3 | A match written by hand wins. | 31 | Manhattan's prices are a small town's (rent $800, against $3,852 in New York), so it is Manhattan in Kansas. The other 30 are misspellings or other names that GeoNames does not list, such as "Courbevoic" for Courbevoie. Edit distance found 23 candidates, but 5 were wrong (Gwacheon is not Hwacheon), so a person checked each one. |
+| P4 | A name is ambiguous when two fitting places have 10,000 people or more. `city_matches.csv` lists each with the other places, for checking. | 291 | Most are clear, such as Portland in Oregon, but the source has no state to prove it. |
+| P5 | Two rows that are one place: keep the row with more prices and delete the other. | 1 | "Ixtapa Zihuatanejo" and "Zihuatanejo" are one town. Their names differ, so a key on the name could not see it. |
+| P6 | Mark a borough or district that is listed next to its own city, from a list checked by hand. | 13 | Brooklyn, Queens, Bronx and Staten Island are part of New York. Distance alone also finds separate cities, such as Jersey City or the suburbs of Paris, so we do not mark them automatically. Other overlaps may remain. |
+| P7 | The city file writes both Congos as "Congo", and both halves of Saint Martin as "Sint Maarten". A city that GeoNames cannot find in its country is looked up in the other one. | 4 moved | Kinshasa, Lubumbashi and Goma are in DR Congo, and Marigot is on the French side. Only the second source showed this. |
+
+40 cities match no place, mostly villages and areas that GeoNames does not list, such as "Upper Merion". They keep no `geonames_id`.
 
 ## 3. Consistency (dependencies)
 
@@ -102,7 +122,7 @@ Code: [impute.py](../etl/cleaning/impute.py)
 | G3 | Never fill happiness or inflation. | | Happiness is what users compare, so it must be a real survey result. For inflation, the KNN error is 74% of the error of the overall mean, which is too weak. |
 | G4 | Fill social support, freedom and corruption only in a year with a survey. | 101 | We complete a survey that took place. We do not invent one. |
 | G5 | Never fill before a field's first year or after its last one. | | There is no data on one side, so it would be a guess. |
-| G6 | Fill a city's rent with the average of the 5 most similar cities in the same country, only when its other rent is known. | 320 | It is about 17% off, against 26% for the country's median. Without the other rent it was no better than the median. |
+| G6 | Fill a city's rent with the average of the 5 most similar cities in the same country, only when its other rent is known. | 319 | It is about 18% off, against 26% for the country's median. Without the other rent it was no better than the median. |
 | G7 | Leave the other city prices empty. | | KNN was no better than the country's median. |
 | G8 | Delete a city that has none of the 7 prices. | 104 cities | The row would show nothing. |
 | G9 | Fill nothing in the climate data, and stop the run if it has a gap. | 0 gaps | It is complete for our countries. |

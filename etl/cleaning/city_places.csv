@@ -1,0 +1,32 @@
+iso3,city,geonames_id,reason
+USA,Manhattan,4274994,"Prices of a small town (rent $800, against $3,852 in New York), so Manhattan in Kansas, not the borough"
+BRA,Joinvile,3459712,Misspelling of Joinville
+BRA,Piracununga,3453639,Misspelling of Pirassununga
+BRA,Balneario de Camboriu,3471039,"Balneário Camboriú, written without ""de"" in GeoNames"
+CHN,Baojishi,10942359,"Baoji; ""shi"" means city"
+DZA,Boumerdes,2474141,"Boumerdès, written Boumerdas in GeoNames"
+ESP,Ciudad de Ceuta,6362987,"Ceuta; ""Ciudad de"" means city of"
+ESP,San Baudilio de Llobregat,3110834,The Spanish name of Sant Boi de Llobregat
+ESP,Villagarcia de Arosa,3105575,The Spanish name of Vilagarcía de Arousa
+FRA,Courbevoic,3023141,Misspelling of Courbevoie
+GBR,Walton upon Thames,2634825,Walton-on-Thames
+HTI,Petion-Ville,3719028,Pétionville
+IND,Raurkela,1258315,Rourkela
+IRQ,As Sulaymaniyah,98463,"Sulaymaniyah, with the Arabic article"
+ISL,Egilsstadhir,2632132,"Egilsstaðir, with dh for ð"
+ISL,Hafnarfjordhur,3416706,"Hafnarfjörður, with dh for ð"
+ISR,Qiryat Ono,12031840,Kiryat Ono
+ITA,Ceglie Messapico,3179218,Misspelling of Ceglie Messapica
+KOR,Songnam,1897000,"Seongnam, in an older spelling"
+MAR,Kouribga,2544248,Misspelling of Khouribga
+PAK,Mandi Burewala,1182092,"Burewala; ""Mandi"" means market town"
+PAK,Sialkot City,1164909,Sialkot
+PHL,City of Calamba,1720681,"Calamba in Laguna, the only Calamba that is a city"
+PHL,City of Paranaque,1694781,Parañaque
+PHL,Las Pinas City,1707174,Las Piñas
+PHL,Taguig City,1684308,Taguig
+SAU,Hafr al Batin,106297,Hafar Al-Batin
+SRB,Arandelovac,793111,"Aranđelovac, with d for đ"
+TUR,Seferhisar,301350,Misspelling of Seferihisar
+UKR,Yevpatoriia,688105,"Yevpatoriya, in another transliteration"
+ZAF,Jeffrey's Bay,993910,Jeffreys Bay

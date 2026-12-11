@@ -50,6 +50,23 @@ BAD_CHANGES = {
         "INSERT INTO CountryYear (iso3, year) VALUES ('ISR', 1899)",
         errors.CheckViolation,
     ),
+    "the same place twice, under another name": (
+        "UPDATE City SET geonames_id = (SELECT geonames_id FROM City WHERE iso3 = 'USA' AND name = 'New York')"
+        " WHERE iso3 = 'USA' AND name = 'Brooklyn'",
+        errors.UniqueViolation,
+    ),
+    "a city that is part of itself": (
+        "UPDATE City SET part_of = city_id WHERE iso3 = 'USA' AND name = 'Brooklyn'",
+        errors.CheckViolation,
+    ),
+    "part of a city that does not exist": (
+        "UPDATE City SET part_of = -1 WHERE iso3 = 'USA' AND name = 'Brooklyn'",
+        errors.ForeignKeyViolation,
+    ),
+    "a latitude without a longitude": (
+        "UPDATE City SET longitude = NULL WHERE iso3 = 'USA' AND name = 'New York'",
+        errors.CheckViolation,
+    ),
 }
 
 COUNTRY_TABLES = ("CountryYear", "Climate", "City")
@@ -99,6 +116,15 @@ def test_changing_a_code_changes_it_everywhere(connection):
         assert rows_of(connection, "KSV") == before
         assert rows_of(connection, "XKX") == dict.fromkeys(COUNTRY_TABLES, 0)
     assert min(before.values()) > 0  # Kosovo has rows in all three tables
+
+
+def test_deleting_a_city_keeps_its_boroughs_as_cities(connection):
+    """ON DELETE SET NULL: Brooklyn stays, but no longer points to a city."""
+    part_of = "SELECT part_of FROM City WHERE iso3 = 'USA' AND name = 'Brooklyn'"
+    with connection.transaction(force_rollback=True):
+        assert connection.execute(part_of).fetchone()[0] is not None
+        connection.execute("DELETE FROM City WHERE iso3 = 'USA' AND name = 'New York'")
+        assert connection.execute(part_of).fetchone() == (None,)
 
 
 def test_deleting_a_country_deletes_its_rows(connection):

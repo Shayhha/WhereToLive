@@ -3,6 +3,7 @@
 Yearly values have the columns:  iso3 or country, year, field, value
 """
 
+import csv
 import json
 from pathlib import Path
 
@@ -41,6 +42,20 @@ CITY_FIELDS = {
     "x38": "internet",
 }
 
+# The columns of the GeoNames places file that we use. It has no header.
+PLACE_COLUMNS = {
+    0: "geonames_id",
+    1: "name",
+    2: "ascii_name",
+    3: "other_names",  # separated by commas
+    4: "latitude",
+    5: "longitude",
+    7: "feature",  # such as PPL, a town, or PPLX, a district of a bigger place
+    8: "country",  # 2-letter code
+    10: "state_code",
+    14: "population",
+}
+
 
 def read_iso():
     """The reference list of countries: iso3, name, region, continent."""
@@ -48,6 +63,35 @@ def read_iso():
     table = pd.read_csv(RAW_DIR / "iso" / "countries.csv", keep_default_na=False)
     table = table[["alpha-3", "name", "sub-region", "region"]]
     return table.set_axis(["iso3", "name", "region", "continent"], axis=1)
+
+
+def read_alpha2():
+    """iso3 -> the 2-letter code that GeoNames uses, such as USA -> US."""
+    table = pd.read_csv(RAW_DIR / "iso" / "countries.csv", keep_default_na=False)  # [R1]
+    return {**dict(zip(table["alpha-3"], table["alpha-2"])), "XKX": "XK"}  # [C1] Kosovo
+
+
+def read_places():
+    """GeoNames: every place with 500 people or more. Tab-separated, one place per line."""
+    path = RAW_DIR / "geonames"
+    table = pd.read_csv(
+        path / "cities500.txt",
+        sep="\t",
+        header=None,
+        usecols=list(PLACE_COLUMNS),
+        names=list(PLACE_COLUMNS.values()),
+        quoting=csv.QUOTE_NONE,  # names may contain quotes
+        keep_default_na=False,  # [R1] Namibia is "NA" here too
+        dtype=str,
+    )
+    table = table.astype({"geonames_id": int, "latitude": float, "longitude": float})
+    table["population"] = pd.to_numeric(table["population"], errors="coerce").fillna(0).astype(int)
+    states = pd.read_csv(
+        path / "admin1CodesASCII.txt", sep="\t", header=None, usecols=[0, 1],
+        names=["code", "state"], quoting=csv.QUOTE_NONE, keep_default_na=False, dtype=str,
+    )
+    codes = table["country"] + "." + table["state_code"]
+    return table.assign(state=codes.map(dict(zip(states["code"], states["state"]))).fillna(""))
 
 
 def read_happiness():

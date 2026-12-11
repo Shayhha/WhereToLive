@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from cleaning import consistency, errors, impute, names
+from cleaning import consistency, errors, impute, names, places
 from cleaning.similarity import jaccard, levenshtein, trigrams
 
 ISO = pd.DataFrame(
@@ -87,6 +87,77 @@ def test_excluded_names_are_removed():
 
 def test_city_names_lose_the_stray_mark():
     assert names.clean_city_name("Al `Amarah") == "Al Amarah"
+
+
+# --- city places (GeoNames)
+
+ALPHA2 = {"USA": "US", "ESP": "ES", "COG": "CG", "COD": "CD", "SXM": "SX", "MAF": "MF"}
+PLACES = pd.DataFrame(
+    [  # geonames_id, name, other names, feature, country, state, population
+        (5128581, "New York City", "NYC,Big Apple", "PPL", "US", "New York", 8_804_190),
+        (5125771, "Manhattan", "", "PPLA2", "US", "New York", 1_487_536),
+        (4274994, "Manhattan", "", "PPLA2", "US", "Kansas", 56_308),
+        (3111108, "Salamanca", "", "PPLX", "ES", "Madrid", 147_707),
+        (3111107, "Salamanca", "", "PPLA2", "ES", "Castille and León", 144_825),
+        (2260535, "Brazzaville", "", "PPLC", "CG", "Brazzaville", 1_284_609),
+        (2314302, "Kinshasa", "", "PPLC", "CD", "Kinshasa", 16_000_000),
+    ],
+    columns=["geonames_id", "name", "other_names", "feature", "country", "state", "population"],
+).assign(ascii_name=lambda t: t["name"], latitude=0.0, longitude=0.0)
+
+
+def place_of(city, iso3, decisions=None):
+    cities = pd.DataFrame({"iso3": [iso3], "name": [city]})
+    return places.match_cities(cities, PLACES, ALPHA2, decisions or {}).iloc[0]
+
+
+def test_other_names_find_a_place():
+    row = place_of("NYC", "USA")
+    assert row["geonames_id"] == 5128581 and row["method"] == "other name"
+
+
+def test_a_town_beats_a_district_with_the_same_name():
+    assert place_of("Salamanca", "ESP")["geonames_id"] == 3111107  # not the bigger district
+
+
+def test_without_a_decision_the_biggest_place_wins_and_the_name_is_flagged():
+    row = place_of("Manhattan", "USA")
+    assert row["geonames_id"] == 5125771 and row["ambiguous"]
+
+
+def test_a_decision_by_hand_wins():
+    row = place_of("Manhattan", "USA", {("USA", "Manhattan"): "4274994"})
+    assert row["geonames_id"] == 4274994 and row["method"] == "by hand"
+
+
+def test_a_city_in_the_other_congo_moves_there():
+    assert place_of("Brazzaville", "COG")["iso3"] == "COG"
+    row = place_of("Kinshasa", "COG")
+    assert (row["iso3"], row["moved_from"], row["method"]) == ("COD", "COG", "other country")
+
+
+def test_the_same_place_twice_keeps_the_row_with_more_prices():
+    cities = pd.DataFrame(
+        {
+            "iso3": "MEX",
+            "name": ["Ixtapa Zihuatanejo", "Zihuatanejo", "Acapulco"],
+            "geonames_id": pd.array([4005270, 4005270, 3533462], dtype="Int64"),
+            "rent_center": [412.55, 453.09, 500.0],
+            "salary": [None, 721.97, 600.0],
+            "enough_data": False,
+        }
+    )
+    kept, merged = places.merge_same_places(cities, ["rent_center", "salary"])
+    assert kept["name"].tolist() == ["Zihuatanejo", "Acapulco"]
+    assert [(gone["name"], keeper["name"]) for gone, keeper in merged] == [("Ixtapa Zihuatanejo", "Zihuatanejo")]
+
+
+def test_a_borough_points_to_its_city_and_both_must_exist():
+    cities = pd.DataFrame({"city_id": [1, 2], "iso3": "USA", "name": ["Brooklyn", "New York"]})
+    marked = places.add_parts(cities, {("USA", "Brooklyn"): "New York"})
+    assert marked["part_of"].iloc[0] == 2 and pd.isna(marked["part_of"].iloc[1])
+    with pytest.raises(ValueError, match="Queens"):
+        places.add_parts(cities, {("USA", "Queens"): "New York"})
 
 
 # --- consistency
@@ -208,5 +279,5 @@ def test_every_rule_is_documented_and_in_the_code():
     document = (root / "docs" / "cleaning_rules.md").read_text("utf-8")
     files = [root / "etl" / "clean.py", *(root / "etl" / "cleaning").glob("*.py")]
     code = "".join(file.read_text("utf-8") for file in files)
-    documented = set(re.findall(r"^\| ([A-Z]\d) \|", document, re.MULTILINE))
-    assert documented == set(re.findall(r"\[([A-Z]\d)\]", code))
+    documented = set(re.findall(r"^\| ([A-Z]\d+) \|", document, re.MULTILINE))
+    assert documented == set(re.findall(r"\[([A-Z]\d+)\]", code))

@@ -77,10 +77,16 @@ CREATE TABLE Climate (
 
 
 -- City prices from 2022, in US dollars. Rent, salary, utilities and internet are per month.
+-- geonames_id is the place in GeoNames, a public list of places. (iso3, name) only compares the
+-- text, so "NYC" and "New York City" would both fit; one place, one geonames_id.
 CREATE TABLE City (
   city_id           SERIAL PRIMARY KEY,
   name              VARCHAR(80) NOT NULL,
   iso3              CHAR(3)  NOT NULL REFERENCES Country(iso3) ON DELETE CASCADE ON UPDATE CASCADE,
+  geonames_id       INT      UNIQUE,                         -- NULL when no place was found
+  latitude          NUMERIC  CHECK (latitude BETWEEN -90 AND 90),
+  longitude         NUMERIC  CHECK (longitude BETWEEN -180 AND 180),
+  part_of           INT      REFERENCES City(city_id) ON DELETE SET NULL,  -- a borough of that city
   rent_center       NUMERIC  CHECK (rent_center > 0),        -- 1 bedroom, city centre
   rent_outside      NUMERIC  CHECK (rent_outside > 0),       -- 1 bedroom, outside the centre
   salary            NUMERIC  CHECK (salary > 0),             -- average, after tax
@@ -89,7 +95,9 @@ CREATE TABLE City (
   utilities         NUMERIC  CHECK (utilities > 0),
   internet          NUMERIC  CHECK (internet > 0),
   enough_data       BOOLEAN  NOT NULL,                       -- did enough people report prices?
-  UNIQUE (iso3, name)                                        -- two countries may share a city name
+  UNIQUE (iso3, name),                                       -- two countries may share a city name
+  CHECK ((latitude IS NULL) = (longitude IS NULL)),          -- both or neither
+  CHECK (part_of <> city_id)                                 -- a city is not part of itself
 );
 
 

@@ -14,8 +14,8 @@ We follow the lecturer's sample project, HikeSmart: five tables, and each one is
 | `Country` | A country or territory | 217 |
 | `CountryYear` | One country in one year: happiness, economy, health, society | 7,576 |
 | `Climate` | One country in one month: temperature and rain | 91,140 |
-| `City` | One city: rent, salary and prices | 4,841 |
-| **Total** | 294,862 values | **103,791** |
+| `City` | One city: rent, salary and prices | 4,840 |
+| **Total** | 294,856 values | **103,790** |
 
 ```mermaid
 erDiagram
@@ -23,6 +23,7 @@ erDiagram
     Country ||--o{ CountryYear : "has, per year"
     Country ||--o{ Climate : "has, per month"
     Country ||--o{ City : contains
+    City |o--o{ City : "has boroughs"
 ```
 
 | HikeSmart | WhereToLive |
@@ -101,6 +102,9 @@ The primary key is `(iso3, year, month)`: a country has one row per month.
 | `city_id` | **PK** | Number we assign | | 100% |
 | `name` | unique with `iso3` | City name | `city` | 100% |
 | `iso3` | **FK** → `Country` | Country | `country` | 100% |
+| `geonames_id` | unique | The place in GeoNames, so one place is one row | GeoNames | 99% |
+| `latitude`, `longitude` | | Where the place is | GeoNames | 99% |
+| `part_of` | **FK** → `City` | The city that this one is a borough of (13 cities) | checked by hand | 0.3% |
 | `rent_center` | | Monthly rent, 1 bedroom, city centre | `x48` | 77% |
 | `rent_outside` | | Monthly rent, 1 bedroom, outside the centre | `x49` | 77% |
 | `salary` | | Average monthly salary after tax | `x54` | 73% |
@@ -118,9 +122,9 @@ The primary key is `(iso3, year, month)`: a country has one row per month.
 | WHO, rows with adult mortality | 2,928 | 2,897. 31 wrong values could not be repaired |
 | World Bank, country-years | 7,560 | 7,560. Only groups such as "Arab World" are removed |
 | Climate, our countries, 1990–2024 | 91,140 | 91,140 |
-| City prices | 4,956 | 4,841. 11 are outside our countries and 104 have none of our prices |
+| City prices | 4,956 | 4,840. 11 are outside our countries, 1 is the same town as another, and 104 have none of our prices |
 
-Of the 294,862 values, 288,066 are original, 450 are repaired and 6,346 are estimated.
+Of the 294,856 values, 288,061 are original, 450 are repaired and 6,345 are estimated.
 
 ## 3. Why these five tables
 
@@ -144,6 +148,9 @@ etl/
   cleaning/
     sources.py         read every raw file into the same shape   DONE
     names.py           entity resolution: country names   DONE
+    places.py          entity resolution: one GeoNames place per city   DONE
+    city_places.csv    the 31 city matches checked by hand   DONE
+    city_parts.csv     the 13 boroughs checked by hand   DONE
     similarity.py      3-grams, Jaccard, Levenshtein (our own code)   DONE
     consistency.py     inclusion and functional dependencies   DONE
     errors.py          detect wrong values, repair by update or deletion   DONE
@@ -172,6 +179,7 @@ Each lecture topic has its own file, so it is easy to show in the evaluation mee
 | `sources.py` | Raw files → rows with the same shape | Data integration |
 | `similarity.py` | Two strings → similarity or distance | Q-grams, Jaccard, edit distance |
 | `names.py` | Raw names → ISO codes and match method | Entity resolution |
+| `places.py` | Cities → GeoNames places; the same place twice is merged | Entity resolution, deletion repair |
 | `consistency.py` | Values → values that satisfy the dependencies | Inclusion and functional dependencies, deletion repair |
 | `errors.py` | Values → flagged values | Outliers, update repair |
 | `impute.py` | Values with gaps → filled and marked values | Missing values, KNN |
@@ -205,7 +213,7 @@ Rank, Search, Cities, Compare, Trends and Similar countries. [Spec section 7](sp
 
 | # | The PDF asks for | How we satisfy it | State |
 |---|---|---|---|
-| 1 | Data from public online sources | 8 datasets, fetched by `download.py` | Done |
+| 1 | Data from public online sources | 9 datasets, fetched by `download.py` | Done |
 | 2 | At least one non-trivial data challenge | Four: integration, entity resolution, inconsistent values, missing values | Cleaning done |
 | 3 | Relational schema with primary keys, foreign keys, constraints | 5 tables in BCNF | Designed and tested |
 | 3 | Rationale for major design decisions | Section 3 here, spec section 5 | Written |

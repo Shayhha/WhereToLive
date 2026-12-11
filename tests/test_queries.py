@@ -142,6 +142,13 @@ def test_cities(connection):
     assert actual.dropna().is_monotonic_decreasing
 
 
+def test_cities_show_the_city_a_borough_belongs_to(connection):
+    result = run(connection, "cities", max_rent=None, iso3="ZAF", only_enough_data=False)
+    part_of = result.set_index("city")["part_of"]
+    assert part_of["Soweto"] == "Johannesburg" and part_of["Johannesburg"] is None
+    assert len(result) < 100  # every South African city, so the limit cut nothing
+
+
 def test_compare_keeps_missing_values(connection, years):
     result = run(connection, "compare", countries=["ISR", "QAT"])
     israel = years[(years["iso3"] == "ISR") & (years["year"] == 2022)].iloc[0]

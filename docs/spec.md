@@ -32,7 +32,7 @@ A web application that helps a user decide where to live. The user decides what 
 
 ## 3. Datasets
 
-We use **8 datasets**. Five supply the values in the database, two help with names and regions, and one is only an answer key for checking our cleaning.
+We use **9 datasets**. Five supply the values in the database, three help with names, regions and places, and one is only an answer key for checking our cleaning.
 
 | # | Dataset and link | We use it for | Size | License |
 |---|---|---|---|---|
@@ -44,6 +44,7 @@ We use **8 datasets**. Five supply the values in the database, two help with nam
 | 6 | [WHO Global Health Observatory](https://www.who.int/data/gho), official [API](https://www.who.int/data/gho/info/gho-odata-api) (`WHOSIS_000004`, `WHOSIS_000001`) | Answer key for our repairs, never loaded | 4,440 country rows each, 2000–2023 | [WHO terms](https://www.who.int/about/policies/publishing/data-policy/terms-and-conditions) |
 | 7 | [Climate Knowledge Portal](https://climateknowledgeportal.worldbank.org/), World Bank API, based on [CRU TS 4.10](https://crudata.uea.ac.uk/cru/data/hrg/cru_ts_4.10/) | `Climate`: temperature, rain | 246 country codes, every month 1901–2025 | World Bank open data; CRU TS is under the Open Government Licence |
 | 8 | [Global Cost of Living](https://www.kaggle.com/datasets/mvieira101/global-cost-of-living), Kaggle, file `cost-of-living_v2.csv` | `City`: 7 prices | 4,956 cities, 2022 | CC0 on Kaggle, but scraped from [Numbeo](https://www.numbeo.com) |
+| 9 | [GeoNames](https://www.geonames.org/), places with 500 people or more (`cities500`) and state names, from the [download page](https://download.geonames.org/export/dump/) | `City`: one place per city, its coordinates, and the city a borough belongs to | 237,779 places | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 **The 11 World Bank indicators.** All are marked CC BY 4.0. The World Bank collects them from other organisations, named in the last column.
 
@@ -62,11 +63,11 @@ We use **8 datasets**. Five supply the values in the database, two help with nam
 | `population` | [SP.POP.TOTL](https://data.worldbank.org/indicator/SP.POP.TOTL) | Population | UN World Population Prospects |
 
 **What the licenses ask of us**
-- **World Bank, CRU TS and the ISO list:** name the source. The report does this in its data table.
+- **World Bank, CRU TS, the ISO list and GeoNames:** name the source. The report does this in its data table.
 - **WHO (6):** its terms allow use for public health purposes and do not allow changing the data without permission. We only compare our repairs with it, and we do not publish or load it.
 - **Still unclear:** the Kaggle WHO file (2) has no clear license, and the city prices (8) come from Numbeo even though Kaggle marks them CC0. We name both sources and keep all raw files out of git.
 
-Raw files stay out of git. Run `python etl/download.py` to fetch them. World Bank files are updated over time, so the script records the date and a checksum of every file in `data/raw/manifest.json`. If the counts in this spec stop matching, compare the manifests first.
+Raw files stay out of git. Run `python etl/download.py` to fetch them. World Bank and GeoNames files are updated over time, so the script records the date and a checksum of every file in `data/raw/manifest.json`. If the counts in this spec stop matching, compare the manifests first.
 
 ### 3.1 Did we consider better datasets?
 
@@ -90,8 +91,8 @@ The yearly happiness reports (dataset 5) do not measure the same thing as the hi
 - **Countries and territories: 217.** Every ISO entry, plus Kosovo, with at least one value in our sources. 164 of them have happiness scores. Cook Islands and Niue appear in the WHO file but have no usable values, so they are left out.
 - **Years: 1990–2024.** Each indicator covers the years its source provides. 2025 is left out because it is incomplete.
 - **Yearly indicators: 16.** We had 26 and removed the 10 that were weakest or least useful: generosity, Gini, health spending, clean water, sanitation, schooling, education spending, tertiary enrolment, women in parliament and electricity.
-- **Cities: 4,841** in 203 countries, with prices from 2022.
-- **Size: 103,791 rows in 5 tables, holding 294,862 values.** 288,066 values are original, 450 repaired and 6,346 imputed.
+- **Cities: 4,840** in 205 countries, with prices from 2022. 4,802 of them have a GeoNames place.
+- **Size: 103,790 rows in 5 tables, holding 294,856 values.** 288,061 values are original, 450 repaired and 6,345 imputed.
 
 | Table | Rows |
 |---|---|
@@ -99,8 +100,8 @@ The yearly happiness reports (dataset 5) do not measure the same thing as the hi
 | `Country` | 217 |
 | `CountryYear` | 7,576 |
 | `Climate` | 91,140 (217 countries × 35 years × 12 months) |
-| `City` | 4,841 |
-| **Total** | **103,791** |
+| `City` | 4,840 |
+| **Total** | **103,790** |
 
 The PDF asks for "enough data to demonstrate realistic usage" and gives no number. `Climate` holds 88% of the rows and is fairly clean. `CountryYear` and `City` hold the real cleaning work.
 
@@ -148,7 +149,8 @@ The PDF asks for "enough data to demonstrate realistic usage" and gives no numbe
 | 5. Happiness 2015–2019 | A different column name for the country in some years | Read names only | not loaded |
 | 6. Official WHO | None | Compare with our repairs | not loaded |
 | 7. Climate | Nested JSON, Kosovo as `KSV`, 29 places outside our countries | Turn into rows, change the code, remove the 29, keep 1990–2024 | 91,140 → 91,140 for our countries |
-| 8. City prices | Country names only, "nan" text, 5 impossible prices, gaps, marks in 16 city names | Match names, empty 5 prices, fill 320 rents, fix names, remove cities with no price | 4,956 → 4,841 |
+| 8. City prices | Country names only, "Congo" for both Congos, one town twice under two names, "nan" text, 5 impossible prices, gaps, marks in 16 city names | Match names, give each city a GeoNames place, move 4 cities to their real country, merge the town, empty 5 prices, fill 319 rents, fix names, remove cities with no price | 4,956 → 4,840 |
+| 9. GeoNames | No header, quotes inside names, Namibia's code `NA`, places with the same name | Read without quoting and without the `NA` rule, prefer towns over districts | not loaded as a table |
 
 **The steps, in order.** The order matters. Names come first because everything else needs the country code, and errors come before gaps so that a wrong value is never used to fill another.
 
@@ -156,11 +158,12 @@ The PDF asks for "enough data to demonstrate realistic usage" and gives no numbe
 |---|---|---|---|---|
 | 1. Read | `sources.py` | Reads each raw file into rows with the same shape | Data integration | Row counts match the table above |
 | 2. Names | `names.py`, `similarity.py`, `aliases.csv` | Gives every row an ISO code | Entity resolution | 260 names: 198 + 16 + 7 + 31 + 4 matched, 4 excluded |
+| 2b. Places | `places.py`, `city_places.csv`, `city_parts.csv` | Gives every city a GeoNames place, merges one place listed twice, moves cities to their real country, marks boroughs | Entity resolution | 4,905 of 4,945 cities placed, 1 merged, 4 moved, 13 boroughs |
 | 3. Consistency | `consistency.py` | Removes rows that are not our countries, and keeps one source per value | Inclusion and functional dependencies, deletion repair | Every code exists in `Country`, and no key appears twice |
 | 4. Errors | `errors.py` | Finds wrong values and empties them | Outliers, update repair | 486 flagged |
-| 5. Gaps | `impute.py` | Fills gaps and emptied values where this is accurate enough | Missing values, KNN | 450 repaired and 6,346 filled |
-| 6. Write | `clean.py` | Runs steps 1–5 and writes one CSV per table, plus the logs | | 103,791 rows and 294,862 values |
-| 7. Check | `validate.py` | Compares the repairs with the official WHO data | | Average error falls from 179.1 to 30.8 |
+| 5. Gaps | `impute.py` | Fills gaps and emptied values where this is accurate enough | Missing values, KNN | 450 repaired and 6,345 filled |
+| 6. Write | `clean.py` | Runs steps 1–5 and writes one CSV per table, plus the logs | | 103,790 rows and 294,856 values |
+| 7. Check | `validate.py` | Compares the repairs with the official WHO data | | Average error falls from 179.1 to 30.6 |
 
 **The output**, in `data/clean/`:
 
@@ -168,7 +171,8 @@ The PDF asks for "enough data to demonstrate realistic usage" and gives no numbe
 |---|---|
 | `region.csv`, `country.csv`, `country_year.csv`, `climate.csv`, `city.csv` | One file per table, ready to load |
 | `name_matches.csv` | Every name, its code and the step that matched it |
-| `changes.csv` | Every value we repaired, filled or removed, with the original |
+| `city_matches.csv` | Every city, its GeoNames place, how it was found, and the other places with the same name |
+| `changes.csv` | Every value we repaired, filled or removed, with the original, and every moved or merged city |
 | `summary.json` | All counts, used by the report |
 
 **Tests.** Each cleaning function gets a small test with a case from the real data: "Iran" must not match "Iraq", "Falkland Islands" must not match "Åland Islands", the 3 in 316, **3**, 295 must be flagged, Rwanda's 12.2 must be kept, a free bus ticket must be kept, and a gap with no year within 3 years must stay empty. More tests run the whole pipeline on the real data. They check the counts above, the primary and foreign keys, and a few known values. They all pass.
@@ -184,7 +188,7 @@ python etl/load.py
 python -m pytest
 ```
 
-`clean.py` prints a fingerprint of the clean data, currently `85bac2ef7a8f`, so two computers can check that they have the same tables. `load.py` creates the tables and loads them in one transaction: if a row breaks a constraint, the database stays as it was.
+`clean.py` prints a fingerprint of the clean data, currently `dcd9c43aa970`, so two computers can check that they have the same tables. `load.py` creates the tables and loads them in one transaction: if a row breaks a constraint, the database stays as it was.
 
 Cleaning takes about 4 seconds. If a source changes, or a new country name appears, the pipeline stops and says what to fix instead of dropping rows silently.
 
@@ -211,7 +215,7 @@ Cleaning takes about 4 seconds. If a source changes, or a new country name appea
 
 **Cities out of scope.** 11 cities belong to places that are not among our 217 countries, such as Jersey and Martinique. They are left out.
 
-**City names.** The source writes some names with a stray mark, such as "`Ajman". We remove it. 87 rows share their city name with a city in another country, so a city is identified by name and country together.
+**City names.** The source writes some names with a stray mark, such as "`Ajman". We remove it. 87 rows share their city name with a city in another country, so a city is identified by name and country together. A name says nothing about which place it is, so every city also gets a GeoNames place; see 4.8.
 
 **Recorded in:** `data/clean/name_matches.csv`, with the method that resolved each name.
 
@@ -275,7 +279,7 @@ We cannot check these five against another source.
 | **Below a third of the country median (chosen)** | 479 | **100%** | **84%** |
 | Under half or over double the median | 519 | 93% | 84% |
 
-"Wrong" means more than 50% away from the official value. We chose the second rule because it never damaged a good value. On the 448 repaired values the average error falls from **179.1 to 30.8**.
+"Wrong" means more than 50% away from the official value. We chose the second rule because it never damaged a good value. On the 448 repaired values the average error falls from **179.1 to 30.6**.
 
 **Known limit.** The rule misses 93 wrong values. We report this and do not fix them using the answer key, because that would make the check meaningless.
 
@@ -358,12 +362,12 @@ We hid 300 known rents at a time, five times over, and measured the errors:
 
 | Rent | KNN | Country median | Overall mean |
 |---|---|---|---|
-| In the centre | **$145** (17% off) | $210 (26% off) | $462 |
-| Outside the centre | **$113** (17% off) | $167 (26% off) | $389 |
+| In the centre | **$141** (18% off) | $207 (26% off) | $460 |
+| Outside the centre | **$111** (18% off) | $165 (26% off) | $390 |
 
 "% off" is the median error relative to the true rent.
 
-**When we do not impute a city price.** The rule is: fill a rent only when the city's *other* rent is known. This fills 320 of the 344 rents where that applies.
+**When we do not impute a city price.** The rule is: fill a rent only when the city's *other* rent is known. This fills 319 of the 344 rents where that applies.
 - **Both rents and the salary are missing.** We hid all three together. KNN was then about 25% off for rent, no better than the country median. Filling such gaps would have added about 2,700 values, but not accurate ones.
 - **Salary and the other prices.** KNN was about the same as the country median or worse, so we leave them empty.
 
@@ -376,7 +380,7 @@ We hid 300 known rents at a time, five times over, and measured the errors:
 | Salary | 73% |
 | Transport ticket | 71% |
 
-**Empty cities.** 104 of the 4,945 cities in scope have none of the 7 prices. A row without data tells the user nothing, so we delete them. 4,841 remain.
+**Empty cities.** After merging the town listed twice (4.8), 104 of the 4,944 cities in scope have none of the 7 prices. A row without data tells the user nothing, so we delete them. 4,840 remain.
 
 **Reliability.** The source marks 922 of these cities as having enough contributors. We keep that mark as `enough_data` and show it to the user.
 
@@ -396,6 +400,36 @@ The climate file has no gaps for our 217 countries, so we impute nothing. We com
 
 **Known limits.** A value is the average over a whole country, so it says little about large countries such as the United States. In 404 of the 91,140 months, both values repeat the same month of the year before exactly. This happens most in small island countries and suggests missing measurements in the original data.
 
+### 4.8 Entity resolution: cities
+
+**Problem.** The city file has only a name and a country. A key on `(iso3, name)` stops the same name twice in one country, but a key only compares text. It cannot see:
+- one place under two names: "Ixtapa Zihuatanejo" and "Zihuatanejo" are one town, and "NYC" would not match "New York City";
+- one name for several places: "Manhattan" is a borough of New York and a town in Kansas;
+- a part listed next to its city: New York, and also Brooklyn, Queens, Bronx and Staten Island.
+
+**Method.** GeoNames (dataset 9) does for cities what the ISO list does for countries. Each place has an id, its other names, its state, coordinates and population. `places.py` gives every city one place:
+
+| Step | What it does | Cities |
+|---|---|---|
+| Main name | Same country, same name after normalising | 4,656 |
+| Other name | Same country, one of the place's other names | 214 |
+| By hand | `city_places.csv`, checked by a person | 31 |
+| Other country | Found in the other Congo, or on the other half of Saint Martin | 4 |
+| Not found | No place fits | 40 |
+
+When several places fit, a town beats a district of a bigger place, and then the larger place wins. Without the first part, "Salamanca" became a district of Madrid, "Williamsburg" a part of Brooklyn and "Hollywood" a part of Los Angeles. 291 names fit two places of 10,000 people or more, such as Portland in Oregon and in Maine; `city_matches.csv` lists each with the other places, for checking.
+
+**Why a list by hand?** Manhattan's prices are those of a small town (rent $800, against $3,852 in New York), so it is Manhattan in Kansas. For misspellings we tried edit distance: it proposed 23 matches, and 5 were wrong, such as Gwacheon → Hwacheon and Plainsboro → Swainsboro. As with country names, similarity only suggests; a person decided each of the other 30.
+
+**What it found**
+- **One place twice.** "Ixtapa Zihuatanejo" and "Zihuatanejo" are the same GeoNames place. We keep the row with more prices (7 against 5) and delete the other. `City.geonames_id` is `UNIQUE`, so the database refuses a second row for any place.
+- **Cities in the wrong country.** The file writes both Congos as "Congo", and both halves of Saint Martin as "Sint Maarten". Our country matching read these as the Republic of the Congo and Sint Maarten, so Kinshasa, Lubumbashi and Goma, which are in DR Congo, and Marigot, on the French side, had the wrong country. GeoNames cannot find them there, so we look in the other country. Only a second source could show this. Moving them also changed one fill: Pointe-Noire's rent outside the centre had been estimated from Kinshasa and Goma, and now stays empty.
+- **Boroughs.** 13 cities are a borough or district of another city in the data, from `city_parts.csv`: New York's four boroughs, Westminster in London, Shinjuku and Setagaya in Tokyo, a district of Moscow, Half Way Tree in Kingston, and Soweto, Sandton, Randburg and Roodepoort in Johannesburg. `City.part_of` points to the whole city.
+
+**Why not find boroughs automatically?** Within 25 km of a city of 2 million people or more, in the same state, there are 130 smaller cities. Most are separate cities, such as Jersey City, Burbank or the suburbs of Paris, and GeoNames codes some independent cities, such as Beverly Hills, as districts. So we mark only the clear cases, and other overlaps may remain.
+
+**Known limits.** The source has no state, so for the 291 ambiguous names we cannot prove which place it meant. Most are clear, but a few may be wrong. 40 cities keep no place.
+
 ## 5. Database design
 
 The design follows the lecturer's sample project: five tables, and each one is a real thing with named columns.
@@ -408,6 +442,7 @@ erDiagram
     Country ||--o{ CountryYear : "has, per year"
     Country ||--o{ Climate : "has, per month"
     Country ||--o{ City : contains
+    City |o--o{ City : "has boroughs"
 
     Region { int region_id PK
              string name UK
@@ -441,6 +476,10 @@ erDiagram
     City { int city_id PK
            string name
            char iso3 FK
+           int geonames_id UK
+           numeric latitude
+           numeric longitude
+           int part_of FK
            numeric rent_center
            numeric rent_outside
            numeric salary
@@ -461,7 +500,7 @@ The report version will use the lecture's notation, with `CountryYear` and `Clim
 | `Country` | `iso3` | `region_id` → `Region` | `name` |
 | `CountryYear` | `(iso3, year)` | `iso3` → `Country` | |
 | `Climate` | `(iso3, year, month)` | `iso3` → `Country` | |
-| `City` | `city_id` | `iso3` → `Country` | `(iso3, name)` |
+| `City` | `city_id` | `iso3` → `Country`, `part_of` → `City` | `(iso3, name)`, `geonames_id` |
 
 ### 5.3 From functional dependencies to tables
 
@@ -470,7 +509,8 @@ Dependencies that hold:
 2. `region → continent`
 3. `iso3, year → the 16 yearly indicators`
 4. `iso3, year, month → temperature, rainfall`
-5. `iso3, city → the 7 prices, enough_data`
+5. `iso3, city → the 7 prices, enough_data, the GeoNames place, its coordinates, part_of`
+6. `geonames_id → iso3, city`: a place is one city, so `geonames_id` is a key of `City` too
 
 One wide table with everything would repeat a country's name, region and yearly values for each month and each city. Grouping the dependencies by left side, as in 3NF synthesis, gives exactly our five tables. A full synthesis would add a table for the key of the wide relation, `(iso3, year, month, city)`. We leave it out, because prices have nothing to do with a given month. In each table every left side is a key, so all five are in **BCNF**. We then add short numeric ids for regions and cities.
 
@@ -534,6 +574,10 @@ CREATE TABLE City (
   city_id           SERIAL PRIMARY KEY,
   name              VARCHAR(80) NOT NULL,
   iso3              CHAR(3)  NOT NULL REFERENCES Country(iso3) ON DELETE CASCADE ON UPDATE CASCADE,
+  geonames_id       INT      UNIQUE,
+  latitude          NUMERIC  CHECK (latitude BETWEEN -90 AND 90),
+  longitude         NUMERIC  CHECK (longitude BETWEEN -180 AND 180),
+  part_of           INT      REFERENCES City(city_id) ON DELETE SET NULL,
   rent_center       NUMERIC  CHECK (rent_center > 0),
   rent_outside      NUMERIC  CHECK (rent_outside > 0),
   salary            NUMERIC  CHECK (salary > 0),
@@ -542,7 +586,9 @@ CREATE TABLE City (
   utilities         NUMERIC  CHECK (utilities > 0),
   internet          NUMERIC  CHECK (internet > 0),
   enough_data       BOOLEAN  NOT NULL,
-  UNIQUE (iso3, name)
+  UNIQUE (iso3, name),
+  CHECK ((latitude IS NULL) = (longitude IS NULL)),
+  CHECK (part_of <> city_id)
 );
 ```
 
@@ -556,6 +602,8 @@ Enrolment has no upper limit, since gross rates can pass 100%. A ticket may cost
 - **`Climate` is separate** because its key includes the month.
 - **`Climate` refers to `Country`, not `CountryYear`.** Taiwan has climate for all 35 years but yearly data for only 16.
 - **`city_id` as the key.** `(iso3, name)` also identifies a city and stays `UNIQUE`, but a short number is easier to use in links.
+- **Two more keys for a city, because a name is not a place.** `(iso3, name)` stops the same text twice, and `geonames_id` stops the same place twice, such as "Ixtapa Zihuatanejo" and "Zihuatanejo". `geonames_id` may be NULL for the 40 cities without a place; `UNIQUE` allows that.
+- **`part_of`: City related to itself, in two roles.** A borough points to the whole city. Deleting the city sets `part_of` to NULL (`ON DELETE SET NULL`), so the borough stays as a city of its own.
 - **No many-to-many relationship.** HikeSmart has one between trails and attractions. Our data does not need one, so we do not invent it.
 - **Cleaning records stay outside the database**, in `data/clean/`. The tables describe the world, not our process. The application reads `changes.csv` to mark estimated values.
 - **Delete and update rules.** Deleting a country removes its yearly data, climate and cities, and changing its code changes it in all three (`ON UPDATE CASCADE`). Codes do change: Romania went from ROM to ROU, and our sources write Kosovo as both KSV and XKX. Deleting a region that still has countries is refused. `tests/test_constraints.py` tries every rule against the database.
@@ -664,7 +712,7 @@ Each file in [sql/queries/](../sql/queries) is one query, with its parameters ex
 | `rank.sql` | Rank | `GROUP BY` and `HAVING` (countries with every chosen indicator), self-join with `COUNT` (points), correlated subquery (rank), weighted average |
 | `not_ranked.sql` | Rank | `CROSS JOIN`, `NOT EXISTS` |
 | `search.sql` | Search | Join of four tables, `GROUP BY`, `HAVING` on the 10-year climate |
-| `cities.sql` | Cities | Join, calculation, `NULLS LAST` |
+| `cities.sql` | Cities | Join, calculation, `City` joined with itself in two roles through an outer join (the city a borough belongs to), `NULLS LAST` |
 | `compare.sql`, `compare_climate.sql` | Compare | Outer joins that keep missing values, averages per region |
 | `trends.sql` | Trends | Subqueries in `WHERE` and `FROM`, outer join |
 | `similar.sql` | Similar countries | Self-join, standard deviation from `SUM` and `COUNT`, Euclidean distance |
@@ -697,6 +745,8 @@ Each file in [sql/queries/](../sql/queries) is one query, with its parameters ex
 - Is the schema in BCNF, and why is there one yearly table?
 - Most rows are climate data. What do they add?
 - Why are there NULLs in the tables?
+- Why is a key on (country, city name) not enough to prevent duplicate cities?
+- How did a second source show that Kinshasa was in the wrong country?
 - Which index does the ranking query use?
 - Why percentiles and not minimum–maximum scaling?
 - Why not estimate happiness for the missing countries?

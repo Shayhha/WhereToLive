@@ -70,13 +70,13 @@ python etl/clean.py
 python etl/load.py
 ```
 
-**Did we get the same data?** `clean.py` prints a `fingerprint`. Ours is **`85bac2ef7a8f`**. If yours is different, a source was probably updated: compare `data/raw/manifest.json` on both computers.
+**Did we get the same data?** `clean.py` prints a `fingerprint`. Ours is **`dcd9c43aa970`**. If yours is different, a source was probably updated: compare `data/raw/manifest.json` on both computers.
 
-`load.py` creates the database `wheretolive` and should report 103,791 rows. Running it again rebuilds the 5 tables from the clean files.
+`load.py` creates the database `wheretolive` and should report 103,790 rows. Running it again rebuilds the 5 tables from the clean files.
 
 To see the queries at work, run `python sql/demo.py`. To check the cleaning, the constraints and the queries, run `python etl/validate.py` and `python -m pytest`.
 
-`download.py` fetches all datasets into `data/raw/` (about 32 MB) and needs no Kaggle account. `clean.py` writes one CSV per table into `data/clean/`, plus a list of every change. `validate.py` measures how accurate the cleaning is.
+`download.py` fetches all datasets into `data/raw/` (about 71 MB, most of it the GeoNames list of places) and needs no Kaggle account. `clean.py` writes one CSV per table into `data/clean/`, plus a list of every change. `validate.py` measures how accurate the cleaning is.
 
 ## Tech stack
 
