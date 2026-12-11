@@ -2,7 +2,7 @@
 
 This file describes 4 candidate projects for the Data Management course project (Fall 26-27). Each one includes the app concept, datasets, schema (ER outline and SQL DDL), cleaning challenges, indexes, sample queries and the main risks.
 
-The ideas are ordered from **easiest to medium**, the same order as in the [README](README.md).
+The ideas are ordered from **easiest to medium**. This file is kept as a record of how we chose; the [README](../../README.md) describes the project we built.
 
 ---
 
@@ -76,7 +76,7 @@ docs/              # ER diagram, report drafts, matching report
 
 **Tip:** record every cleaning decision with counts, e.g. "412 titles matched exactly, 1,203 matched fuzzily (score ≥ 90), 57 resolved by hand, 300 left unmatched." That table goes straight into the report's challenges section and answers the lecturer's likely questions at the evaluation meeting.
 
-> ⚠️ We chose **WhereToLive**. Its datasets were downloaded and checked, and [docs/spec.md](docs/spec.md) replaces the Idea A section below. Dataset names and sizes for the other ideas were **not** all verified.
+> ⚠️ We chose **WhereToLive**. Its datasets were downloaded and checked, and [docs/spec.md](../spec.md) replaces the Idea A section below. Dataset names and sizes for the other ideas were **not** all verified.
 
 ---
 
