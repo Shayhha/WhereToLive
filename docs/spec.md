@@ -479,8 +479,8 @@ CREATE TABLE Country (
 );
 
 CREATE TABLE CountryYear (
-  iso3                 CHAR(3)  REFERENCES Country(iso3) ON DELETE CASCADE,
-  year                 SMALLINT CHECK (year BETWEEN 1990 AND 2024),
+  iso3                 CHAR(3)  REFERENCES Country(iso3) ON DELETE CASCADE ON UPDATE CASCADE,
+  year                 SMALLINT CHECK (year BETWEEN 1900 AND 2100),
   -- happiness survey
   happiness            NUMERIC  CHECK (happiness BETWEEN 0 AND 10),
   social_support       NUMERIC  CHECK (social_support BETWEEN 0 AND 1),
@@ -508,8 +508,8 @@ CREATE TABLE CountryYear (
 );
 
 CREATE TABLE Climate (
-  iso3         CHAR(3)   REFERENCES Country(iso3) ON DELETE CASCADE,
-  year         SMALLINT  CHECK (year BETWEEN 1990 AND 2024),
+  iso3         CHAR(3)   REFERENCES Country(iso3) ON DELETE CASCADE ON UPDATE CASCADE,
+  year         SMALLINT  CHECK (year BETWEEN 1900 AND 2100),
   month        SMALLINT  CHECK (month BETWEEN 1 AND 12),
   temperature  NUMERIC   NOT NULL CHECK (temperature BETWEEN -60 AND 50),
   rainfall     NUMERIC   NOT NULL CHECK (rainfall >= 0),
@@ -519,7 +519,7 @@ CREATE TABLE Climate (
 CREATE TABLE City (
   city_id           SERIAL PRIMARY KEY,
   name              VARCHAR(80) NOT NULL,
-  iso3              CHAR(3)  NOT NULL REFERENCES Country(iso3) ON DELETE CASCADE,
+  iso3              CHAR(3)  NOT NULL REFERENCES Country(iso3) ON DELETE CASCADE ON UPDATE CASCADE,
   rent_center       NUMERIC  CHECK (rent_center > 0),
   rent_outside      NUMERIC  CHECK (rent_outside > 0),
   salary            NUMERIC  CHECK (salary > 0),
@@ -532,7 +532,7 @@ CREATE TABLE City (
 );
 ```
 
-Enrolment has no upper limit, since gross rates can pass 100%. A ticket may cost 0, while every other price must be above 0.
+Enrolment has no upper limit, since gross rates can pass 100%. A ticket may cost 0, while every other price must be above 0. A year only has to be possible (1900–2100): our scope, 1990–2024, is set by the cleaning, so a new year of data needs no change to the schema.
 
 ### 5.5 Design choices to defend
 
@@ -544,7 +544,8 @@ Enrolment has no upper limit, since gross rates can pass 100%. A ticket may cost
 - **`city_id` as the key.** `(iso3, name)` also identifies a city and stays `UNIQUE`, but a short number is easier to use in links.
 - **No many-to-many relationship.** HikeSmart has one between trails and attractions. Our data does not need one, so we do not invent it.
 - **Cleaning records stay outside the database**, in `data/clean/`. The tables describe the world, not our process. The application reads `changes.csv` to mark estimated values.
-- **Delete rules.** Deleting a country removes its yearly data, climate and cities. Deleting a region that still has countries is refused.
+- **Delete and update rules.** Deleting a country removes its yearly data, climate and cities, and changing its code changes it in all three (`ON UPDATE CASCADE`). Codes do change: Romania went from ROM to ROU, and our sources write Kosovo as both KSV and XKX. Deleting a region that still has countries is refused. `tests/test_constraints.py` tries every rule against the database.
+- **Years are checked for being possible, not for our scope.** Changing a schema once a database is in use is expensive, so the scope lives in the cleaning, where changing it costs nothing.
 
 ## 6. Indexes
 

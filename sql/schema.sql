@@ -5,6 +5,11 @@
 --                       1--N City          one row per city
 --
 -- NULL means "no data". The reasons behind the design are in docs/spec.md, section 5.
+--
+-- Rows that belong to a country follow it: deleting the country deletes them, and changing its
+-- code changes it in every table. A region that still has countries cannot be deleted.
+-- Years are only checked for being possible. Our scope, 1990-2024, is set by the cleaning, so a
+-- new year of data needs no change here. tests/test_constraints.py tries all of these rules.
 
 
 -- A part of the world, such as Western Asia.
@@ -25,8 +30,8 @@ CREATE TABLE Country (
 
 -- Weak entity of Country: the 16 yearly indicators.
 CREATE TABLE CountryYear (
-  iso3                 CHAR(3)  REFERENCES Country(iso3) ON DELETE CASCADE,
-  year                 SMALLINT CHECK (year BETWEEN 1990 AND 2024),
+  iso3                 CHAR(3)  REFERENCES Country(iso3) ON DELETE CASCADE ON UPDATE CASCADE,
+  year                 SMALLINT CHECK (year BETWEEN 1900 AND 2100),
 
   -- Happiness survey (2005-2023)
   happiness            NUMERIC  CHECK (happiness BETWEEN 0 AND 10),        -- life rating
@@ -62,8 +67,8 @@ CREATE TABLE CountryYear (
 
 -- Weak entity of Country: the monthly climate.
 CREATE TABLE Climate (
-  iso3         CHAR(3)   REFERENCES Country(iso3) ON DELETE CASCADE,
-  year         SMALLINT  CHECK (year BETWEEN 1990 AND 2024),
+  iso3         CHAR(3)   REFERENCES Country(iso3) ON DELETE CASCADE ON UPDATE CASCADE,
+  year         SMALLINT  CHECK (year BETWEEN 1900 AND 2100),
   month        SMALLINT  CHECK (month BETWEEN 1 AND 12),
   temperature  NUMERIC   NOT NULL CHECK (temperature BETWEEN -60 AND 50),  -- average, in Celsius
   rainfall     NUMERIC   NOT NULL CHECK (rainfall >= 0),                   -- total, in mm
@@ -75,7 +80,7 @@ CREATE TABLE Climate (
 CREATE TABLE City (
   city_id           SERIAL PRIMARY KEY,
   name              VARCHAR(80) NOT NULL,
-  iso3              CHAR(3)  NOT NULL REFERENCES Country(iso3) ON DELETE CASCADE,
+  iso3              CHAR(3)  NOT NULL REFERENCES Country(iso3) ON DELETE CASCADE ON UPDATE CASCADE,
   rent_center       NUMERIC  CHECK (rent_center > 0),        -- 1 bedroom, city centre
   rent_outside      NUMERIC  CHECK (rent_outside > 0),       -- 1 bedroom, outside the centre
   salary            NUMERIC  CHECK (salary > 0),             -- average, after tax

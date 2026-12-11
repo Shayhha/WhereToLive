@@ -74,7 +74,7 @@ python etl/load.py
 
 `load.py` creates the database `wheretolive` and should report 103,791 rows. Running it again rebuilds the 5 tables from the clean files.
 
-To see the queries at work, run `python sql/demo.py`. To check the cleaning and the queries, run `python etl/validate.py` and `python -m pytest`.
+To see the queries at work, run `python sql/demo.py`. To check the cleaning, the constraints and the queries, run `python etl/validate.py` and `python -m pytest`.
 
 `download.py` fetches all datasets into `data/raw/` (about 32 MB) and needs no Kaggle account. `clean.py` writes one CSV per table into `data/clean/`, plus a list of every change. `validate.py` measures how accurate the cleaning is.
 
