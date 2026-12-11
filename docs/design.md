@@ -151,7 +151,7 @@ etl/
     aliases.csv        the 31 manual name matches   DONE
   clean.py             run the cleaning steps in order, write data/clean/ and a log   DONE
   validate.py          compare repairs with official WHO data   DONE
-  load.py              create the tables and load the clean data
+  load.py              create the tables and load the clean data   DONE
 sql/
   schema.sql           tables, constraints and the three indexes   DONE
   queries/             one file per query used by the application

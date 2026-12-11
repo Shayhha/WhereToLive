@@ -11,6 +11,7 @@ Writes to data/clean/: region, country, country_year, climate and city (.csv), a
     summary.json       the counts used in the report
 """
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -92,6 +93,18 @@ def label_changes(changes, table):
     return changes.assign(table=table, action=action)
 
 
+def fingerprint(tables):
+    """A short code for the clean data. Equal codes mean that two computers got equal tables.
+
+    Values are rounded to 6 digits, because the last digits may differ between processors.
+    """
+    digest = hashlib.sha256()
+    for table in tables.values():
+        text = table.to_csv(index=False, float_format="%.6g", lineterminator="\n")
+        digest.update(text.encode("utf-8"))
+    return digest.hexdigest()[:12]
+
+
 def clean():
     """Run every step. Returns {file name: table} and the summary."""
     # 1. Read
@@ -159,6 +172,7 @@ def clean():
     )
     actions = {key: int(n) for key, n in changes["action"].value_counts().items()}
     summary = {
+        "fingerprint": fingerprint(tables),
         "rows_read": rows_read,
         "rows_written": {name: len(table) for name, table in tables.items()},
         "total_rows": sum(len(table) for table in tables.values()),
@@ -178,7 +192,7 @@ def main():
     tables, summary = clean()
     CLEAN_DIR.mkdir(parents=True, exist_ok=True)
     for name, table in tables.items():
-        table.to_csv(CLEAN_DIR / f"{name}.csv", index=False, encoding="utf-8")
+        table.to_csv(CLEAN_DIR / f"{name}.csv", index=False, encoding="utf-8", lineterminator="\n")
     (CLEAN_DIR / "summary.json").write_text(json.dumps(summary, indent=2), "utf-8")
     print(json.dumps(summary, indent=2))
     print(f"\nClean data is in {CLEAN_DIR}")

@@ -1,6 +1,6 @@
 # WhereToLive: project spec
 
-**Status:** draft for review by both team members. The download script and the cleaning pipeline work; the database and the application are not built yet. See also the [design proposal](design.md).
+**Status:** draft for review by both team members. Downloading, cleaning and loading the database work; the queries and the application are not built yet. See also the [design proposal](design.md).
 **Last updated:** 2026-12-10
 
 The cleaning numbers come from `python etl/clean.py` and `python etl/validate.py`. Comparisons with methods we did not choose, the life expectancy check in 4.3, the selection bias figures in 4.6, the climate check in 4.7 and the index timings come from earlier trial runs on the same files.
@@ -180,8 +180,11 @@ pip install -r requirements.txt
 python etl/download.py
 python etl/clean.py
 python etl/validate.py
+python etl/load.py
 python -m pytest
 ```
+
+`clean.py` prints a fingerprint of the clean data, currently `bc3c3768e760`, so two computers can check that they have the same tables. `load.py` creates the tables and loads them in one transaction: if a row breaks a constraint, the database stays as it was.
 
 Cleaning takes about 4 seconds. If a source changes, or a new country name appears, the pipeline stops and says what to fix instead of dropping rows silently.
 

@@ -4,7 +4,7 @@
 
 The project is a database application built on real-world public data. The focus is on **data cleaning and integration**, a **valid relational schema** (primary keys, foreign keys, constraints, normal forms), **indexes** and **meaningful SQL**. The UI is kept simple.
 
-**Status:** we chose 🌍 **WhereToLive**, an application that helps decide where to live, using country, climate and city data. The design is ready for review. Downloading and cleaning the data work, and the database tables are written and tested. Loading the database and the application are not built yet.
+**Status:** we chose 🌍 **WhereToLive**, an application that helps decide where to live, using country, climate and city data. Downloading, cleaning and loading the data into PostgreSQL work. The SQL queries and the application are not built yet.
 
 - [docs/design.md](docs/design.md): **start here.** What each table means, the parts to build, and how we satisfy the requirements
 - [sql/schema.sql](sql/schema.sql): the 5 database tables, ready for review
@@ -54,15 +54,25 @@ For each idea:
 
 It also has a summary of the course requirements and a side-by-side comparison table.
 
-## Get and clean the data
+## Build the database
+
+You need Python 3.11 or newer and PostgreSQL 18 running.
+
+1. Install the packages: `pip install -r requirements.txt`
+2. Copy `.env.example` to `.env` and write your own PostgreSQL password in it. Git ignores `.env`, so the password stays on your computer.
+3. Run:
 
 ```
-pip install -r requirements.txt
 python etl/download.py
 python etl/clean.py
-python etl/validate.py
-python -m pytest
+python etl/load.py
 ```
+
+**Did we get the same data?** `clean.py` prints a `fingerprint`. Ours is **`bc3c3768e760`**. If yours is different, a source was probably updated: compare `data/raw/manifest.json` on both computers.
+
+`load.py` creates the database `wheretolive` and should report 103,791 rows. Running it again rebuilds the 5 tables from the clean files.
+
+To check the cleaning, run `python etl/validate.py` and `python -m pytest`.
 
 `download.py` fetches all datasets into `data/raw/` (about 32 MB) and needs no Kaggle account. `clean.py` writes one CSV per table into `data/clean/`, plus a list of every change. `validate.py` measures how accurate the cleaning is.
 
@@ -76,5 +86,6 @@ PostgreSQL 18 · Python (pandas) for cleaning · FastAPI backend with handwritte
 - [x] Choose the datasets and measure their problems
 - [x] Write and test the cleaning pipeline
 - [x] Write the database tables
+- [x] Write and test the script that loads the database
 - [ ] Both team members review the design and the tables
 - [ ] Follow the [work order](docs/spec.md#10-work-order)
