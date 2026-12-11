@@ -153,8 +153,7 @@ etl/
   validate.py          compare repairs with official WHO data   DONE
   load.py              create the tables and load the clean data
 sql/
-  schema.sql           tables and constraints
-  indexes.sql          the three indexes
+  schema.sql           tables, constraints and the three indexes   DONE
   queries/             one file per query used by the application
 backend/               FastAPI: one endpoint per screen
 frontend/              React and TypeScript: six screens
@@ -227,7 +226,7 @@ A step is finished only when its report section is updated in the same commit.
 | 1. Data and plan | `download.py`, spec, this proposal | Data sources, first draft of challenges and design |
 | 2. Schema | `sql/schema.sql` | Database design, ER diagram image |
 | 3. Cleaning | `etl/cleaning/`, `clean.py`, `validate.py`, tests | Challenges: numbers from the log |
-| 4. Load and index | `load.py`, `indexes.sql` | Design: index measurements |
+| 4. Load and index | `load.py` | Design: index measurements |
 | 5. Queries and backend | `sql/queries/`, `backend/` | Representative SQL queries |
 | 6. Frontend | `frontend/` | Application overview, screenshot |
 | 7. Final pass | Fixes, demo rehearsal | Cut to 5 pages and export as PDF |

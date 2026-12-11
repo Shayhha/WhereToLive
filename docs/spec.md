@@ -38,7 +38,7 @@ We use **8 datasets**. Five supply the values in the database, two help with nam
 |---|---|---|---|---|
 | 1 | [World Happiness Report history](https://www.kaggle.com/datasets/jainaru/world-happiness-report-2024-yearly-updated), Kaggle | `CountryYear`: happiness and 3 survey answers | 2,363 rows, 2005–2023 | CC0 |
 | 2 | [Life Expectancy (WHO)](https://www.kaggle.com/datasets/kumarajarshi/life-expectancy-who), Kaggle | `CountryYear`: adult mortality | 2,938 rows, 2000–2015 | "Other"; no clear terms found |
-| 3 | [World Bank indicators](https://data.worldbank.org/), 11 files from the [API](https://api.worldbank.org/v2/) | `CountryYear`: 11 indicators, listed below | 266 rows per file, one column per year, 1960–2025 | [CC BY 4.0](https://www.worldbank.org/en/about/legal/terms-of-use-for-datasets) |
+| 3 | [World Bank indicators](https://data.worldbank.org/), 11 files from the [API](https://datahelpdesk.worldbank.org/knowledgebase/articles/889392-about-the-indicators-api-documentation) | `CountryYear`: 11 indicators, listed below | 266 rows per file, one column per year, 1960–2025 | [CC BY 4.0](https://www.worldbank.org/en/about/legal/terms-of-use-for-datasets) |
 | 4 | [ISO 3166 country list](https://github.com/lukes/ISO-3166-Countries-with-Regional-Codes), GitHub | `Region`, `Country`: codes, names, regions | 249 rows | CC BY-SA 4.0 |
 | 5 | [World Happiness Report 2015–2019](https://www.kaggle.com/datasets/unsdsn/world-happiness), Kaggle | Extra country-name spellings only | 5 files, 155–158 rows each | CC0 |
 | 6 | [WHO Global Health Observatory](https://www.who.int/data/gho), official [API](https://www.who.int/data/gho/info/gho-odata-api) (`WHOSIS_000004`, `WHOSIS_000001`) | Answer key for our repairs, never loaded | 4,440 country rows each, 2000–2023 | [WHO terms](https://www.who.int/about/policies/publishing/data-policy/terms-and-conditions) |
@@ -456,6 +456,8 @@ One wide table with everything would repeat a country's name, region and yearly 
 
 ### 5.4 Schema
 
+The file to run is [sql/schema.sql](../sql/schema.sql), which also creates the indexes from section 6.
+
 ```sql
 CREATE TABLE Region (
   region_id  SERIAL PRIMARY KEY,
@@ -655,7 +657,7 @@ After each step we update [report.md](report.md) in the same commit.
 | Step | Output | Report section |
 |---|---|---|
 | 1. Datasets and cleaning plan (done) | This spec | Data sources, challenges (drafted) |
-| 2. Schema | `sql/schema.sql` | Database design |
+| 2. Schema (written, to be confirmed) | `sql/schema.sql` | Database design |
 | 3. Cleaning pipeline (done) | Download script, cleaning code, log, tests | Challenges: final numbers |
 | 4. Load and index | Filled database, `EXPLAIN` results | Design: indexes |
 | 5. Queries and backend | SQL files, API | Representative queries |

@@ -1,12 +1,13 @@
-# Data-Management-Project
+# WhereToLive
 
-> Working name. Final project for the **Data Management** course (Fall 26-27).
+> Final project for the **Data Management** course (Fall 26-27).
 
 The project is a database application built on real-world public data. The focus is on **data cleaning and integration**, a **valid relational schema** (primary keys, foreign keys, constraints, normal forms), **indexes** and **meaningful SQL**. The UI is kept simple.
 
-**Status:** we chose 🌍 **WhereToLive**, an application that helps decide where to live, using country, climate and city data. The design is ready for review. Downloading and cleaning the data work; the database and the application are not built yet.
+**Status:** we chose 🌍 **WhereToLive**, an application that helps decide where to live, using country, climate and city data. The design is ready for review. Downloading and cleaning the data work, and the database tables are written and tested. Loading the database and the application are not built yet.
 
 - [docs/design.md](docs/design.md): **start here.** What each table means, the parts to build, and how we satisfy the requirements
+- [sql/schema.sql](sql/schema.sql): the 5 database tables, ready for review
 - [docs/spec.md](docs/spec.md): datasets, every cleaning decision with its evidence, SQL schema and ranking formula
 - [docs/report.md](docs/report.md): the course report, updated after each step
 
@@ -74,5 +75,6 @@ PostgreSQL 18 · Python (pandas) for cleaning · FastAPI backend with handwritte
 - [x] Pick an idea
 - [x] Choose the datasets and measure their problems
 - [x] Write and test the cleaning pipeline
-- [ ] Both team members review the design
+- [x] Write the database tables
+- [ ] Both team members review the design and the tables
 - [ ] Follow the [work order](docs/spec.md#10-work-order)
