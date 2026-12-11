@@ -4,6 +4,8 @@ Skipped when the database is not loaded: run python etl/load.py first.
 """
 
 import json
+import re
+from fractions import Fraction
 
 import numpy as np
 import pandas as pd
@@ -14,6 +16,16 @@ import demo
 from clean import CLEAN_DIR
 
 LOWER_IS_BETTER = {"homicide_rate", "unemployment"}
+
+# Calculations use only SQL from the course. What only passes data to and from the screens may
+# use more: JSON for the weights, lists of countries, ROUND and LIMIT.
+NOT_FROM_THE_COURSE = {
+    "a window function": r"\bOVER\s*\(",
+    "LATERAL": r"\bLATERAL\b",
+    "FILTER": r"\bFILTER\s*\(",
+    "CASE": r"\bCASE\b",
+    "STDDEV": r"\bSTDDEV",
+}
 
 
 @pytest.fixture(scope="module")
@@ -39,6 +51,14 @@ def test_every_query_has_an_example():
     assert {path.stem for path in demo.QUERIES.glob("*.sql")} == set(demo.EXAMPLES)
 
 
+def test_calculations_use_sql_from_the_course():
+    for path in [*demo.QUERIES.glob("*.sql"), demo.ROOT / "sql" / "schema.sql"]:
+        lines = path.read_text("utf-8").splitlines()
+        code = "\n".join(line.split("--")[0] for line in lines)  # comments may name anything
+        for name, pattern in NOT_FROM_THE_COURSE.items():
+            assert not re.search(pattern, code, re.IGNORECASE), f"{path.name} uses {name}"
+
+
 def test_ranking(connection, years):
     weights = {"happiness": 5, "gdp_per_person": 2, "homicide_rate": 4, "unemployment": 1}
     result = run(connection, "rank", weights=json.dumps(weights)).set_index("iso3")
@@ -54,6 +74,24 @@ def test_ranking(connection, years):
     assert set(result.index) == set(score.index)
     assert np.allclose(result["score"].astype(float), score[result.index], atol=0.051)
     assert result["rank"].is_monotonic_increasing and result["rank"].iloc[0] == 1
+
+
+def test_tied_scores_share_a_rank(connection, years):
+    """Exact scores, with fractions: countries with equal scores must get the same rank."""
+    weights = json.loads(demo.BALANCED)
+    values = years[years["year"] == 2023].set_index("iso3")[list(weights)].dropna()
+    exact = {}
+    for iso3 in values.index:
+        total = Fraction(0)
+        for field, weight in weights.items():
+            column = -values[field] if field in LOWER_IS_BETTER else values[field]
+            total += weight * int((column <= column[iso3]).sum())  # equal or worse
+        exact[iso3] = total / (len(values) * sum(weights.values()))
+    expected = {iso3: 1 + sum(other > score for other in exact.values()) for iso3, score in exact.items()}
+
+    result = run(connection, "rank").set_index("iso3")["rank"].to_dict()
+    assert result == expected
+    assert len(set(exact.values())) < len(exact)  # this year really has ties
 
 
 def test_importance_zero_means_ignored(connection):

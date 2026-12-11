@@ -101,24 +101,21 @@ Keeping only country-years with a happiness score and all World Bank indicators 
 
 Integrity is enforced with primary and foreign keys, `NOT NULL`, `UNIQUE`, and a `CHECK` on the valid range of every indicator and price. A further `CHECK` prevents survey answers without a happiness score. NULL means that no data exists. Rows that belong to a country follow it: deleting the country deletes them, and changing its code changes it everywhere (`ON DELETE CASCADE`, `ON UPDATE CASCADE`). A region that still has countries cannot be deleted. A test tries each of these rules against the database.
 
-The keys of `CountryYear` and `Climate` start with the country, while ranking and searching read all countries at one time. We therefore added indexes on `CountryYear(year)`, `Climate(month, year)` and `City(rent_center)`. On the final database the climate search went from 7.9 to 2.9 ms, finding similar countries from 2.1 to 1.1 ms, and a search for rents up to $150 from 0.93 to 0.60 ms. The ranking gained little (6.6 to 6.2 ms), because most of its time goes to computing scores. An index on `Country(region_id)` was ignored by PostgreSQL, because the table has only 217 rows, so we left it out.
+The keys of `CountryYear` and `Climate` start with the country, while ranking and searching read all countries at one time. We therefore added indexes on `CountryYear(year)`, `Climate(month, year)` and `City(rent_center)`. On the final database the climate search went from 7.9 to 2.9 ms, and a search for rents up to $150 from 0.93 to 0.60 ms. The ranking gained little, because most of its time goes to comparing countries with each other. An index on `Country(region_id)` was ignored by PostgreSQL, because the table has only 217 rows, so we left it out.
 
 ## 5. Representative SQL queries
 
-**Ranking by the user's priorities.** Each chosen indicator becomes 0–100 points, the share of ranked countries that a country is at least as good as. The score is the weighted average. Shortened here; `YearlyValue` is a view with one row per country, year and indicator.
+**Ranking by the user's priorities.** Each chosen indicator becomes 0–100 points, the share of ranked countries that a country is at least as good as. A self-join counts them: every value is joined to the values of the same indicator that are equal or worse. `YearlyValue` is a view with one row per country, year and indicator; its `signed_value` turns around the indicators where lower is better, so one comparison serves all. `ranked` holds the chosen values of the countries that have every chosen indicator, found with `GROUP BY` and `HAVING`.
 
 ```sql
-WITH points AS (
-  SELECT iso3, importance,
-         100 * CUME_DIST() OVER (
-           PARTITION BY indicator
-           ORDER BY CASE WHEN higher_is_better THEN value ELSE -value END) AS points
-  FROM YearlyValue JOIN weight USING (indicator) JOIN complete USING (iso3)
-  WHERE year = 2023
-)
-SELECT iso3, SUM(importance * points) / SUM(importance) AS score
-FROM points GROUP BY iso3 ORDER BY score DESC;
+SELECT a.iso3, a.indicator, COUNT(*) AS equal_or_worse
+FROM ranked a
+JOIN ranked b ON b.indicator = a.indicator
+             AND b.signed_value <= a.signed_value
+GROUP BY a.iso3, a.indicator;
 ```
+
+The score is the weighted average of the points, 100 × Σ(importance × equal_or_worse) / (ranked countries × Σ importance), and a country's rank is one more than the number of countries with a higher score. Dividing only once keeps equal scores exactly equal, so tied countries share a rank. The window functions we tried first computed in floating point and split six such ties.
 
 With equal importance for happiness, freedom, GDP, life expectancy, homicides and unemployment, 101 countries can be ranked. Kuwait (88.4), Norway (88.3) and the United Arab Emirates (87.0) lead. The other 116 are listed with the indicators they lack.
 

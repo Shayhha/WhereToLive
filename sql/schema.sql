@@ -102,25 +102,23 @@ CREATE INDEX idx_city_rent          ON City(rent_center);      -- cities below a
 
 -- CountryYear again, with one row per value instead of one column per indicator. A view stores
 -- nothing. It lets one query handle any choice of indicators. Values that are NULL are left out.
-CREATE VIEW YearlyValue AS
-SELECT cy.iso3, cy.year, v.indicator, v.value, v.higher_is_better
-FROM CountryYear cy
-CROSS JOIN LATERAL (VALUES
-  ('happiness',           cy.happiness,           TRUE),
-  ('social_support',      cy.social_support,      TRUE),
-  ('freedom',             cy.freedom,             TRUE),
-  ('corruption',          cy.corruption,          FALSE),
-  ('population',          cy.population,          NULL),   -- shown, but neither high nor low is better
-  ('gdp_per_person',      cy.gdp_per_person,      TRUE),
-  ('unemployment',        cy.unemployment,        FALSE),
-  ('inflation',           cy.inflation,           FALSE),
-  ('life_expectancy',     cy.life_expectancy,     TRUE),
-  ('infant_mortality',    cy.infant_mortality,    FALSE),
-  ('adult_mortality',     cy.adult_mortality,     FALSE),
-  ('physicians',          cy.physicians,          TRUE),
-  ('air_pollution',       cy.air_pollution,       FALSE),
-  ('secondary_enrolment', cy.secondary_enrolment, TRUE),
-  ('homicide_rate',       cy.homicide_rate,       FALSE),
-  ('internet_users',      cy.internet_users,      TRUE)
-) AS v(indicator, value, higher_is_better)
-WHERE v.value IS NOT NULL;
+--   higher_is_better  TRUE or FALSE; NULL for population, which is shown but never ranked
+--   signed_value      the value where higher is better, minus the value where lower is better,
+--                     so "at least as good as" is always signed_value >=, whatever the indicator
+CREATE VIEW YearlyValue (iso3, year, indicator, value, higher_is_better, signed_value) AS
+          SELECT iso3, year, 'happiness',           happiness,           TRUE,  happiness            FROM CountryYear WHERE happiness IS NOT NULL
+UNION ALL SELECT iso3, year, 'social_support',      social_support,      TRUE,  social_support       FROM CountryYear WHERE social_support IS NOT NULL
+UNION ALL SELECT iso3, year, 'freedom',             freedom,             TRUE,  freedom              FROM CountryYear WHERE freedom IS NOT NULL
+UNION ALL SELECT iso3, year, 'corruption',          corruption,          FALSE, -corruption          FROM CountryYear WHERE corruption IS NOT NULL
+UNION ALL SELECT iso3, year, 'population',          population,          NULL,  NULL                 FROM CountryYear WHERE population IS NOT NULL
+UNION ALL SELECT iso3, year, 'gdp_per_person',      gdp_per_person,      TRUE,  gdp_per_person       FROM CountryYear WHERE gdp_per_person IS NOT NULL
+UNION ALL SELECT iso3, year, 'unemployment',        unemployment,        FALSE, -unemployment        FROM CountryYear WHERE unemployment IS NOT NULL
+UNION ALL SELECT iso3, year, 'inflation',           inflation,           FALSE, -inflation           FROM CountryYear WHERE inflation IS NOT NULL
+UNION ALL SELECT iso3, year, 'life_expectancy',     life_expectancy,     TRUE,  life_expectancy      FROM CountryYear WHERE life_expectancy IS NOT NULL
+UNION ALL SELECT iso3, year, 'infant_mortality',    infant_mortality,    FALSE, -infant_mortality    FROM CountryYear WHERE infant_mortality IS NOT NULL
+UNION ALL SELECT iso3, year, 'adult_mortality',     adult_mortality,     FALSE, -adult_mortality     FROM CountryYear WHERE adult_mortality IS NOT NULL
+UNION ALL SELECT iso3, year, 'physicians',          physicians,          TRUE,  physicians           FROM CountryYear WHERE physicians IS NOT NULL
+UNION ALL SELECT iso3, year, 'air_pollution',       air_pollution,       FALSE, -air_pollution       FROM CountryYear WHERE air_pollution IS NOT NULL
+UNION ALL SELECT iso3, year, 'secondary_enrolment', secondary_enrolment, TRUE,  secondary_enrolment  FROM CountryYear WHERE secondary_enrolment IS NOT NULL
+UNION ALL SELECT iso3, year, 'homicide_rate',       homicide_rate,       FALSE, -homicide_rate       FROM CountryYear WHERE homicide_rate IS NOT NULL
+UNION ALL SELECT iso3, year, 'internet_users',      internet_users,      TRUE,  internet_users       FROM CountryYear WHERE internet_users IS NOT NULL;

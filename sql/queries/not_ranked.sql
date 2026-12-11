@@ -6,6 +6,7 @@ FROM Country c
 JOIN Region r ON r.region_id = c.region_id
 CROSS JOIN jsonb_each_text(%(weights)s::jsonb) AS w(indicator, importance)
 WHERE w.importance::numeric > 0
+  AND w.indicator <> 'population'  -- shown, but never ranked, as in rank.sql
   AND (%(region_id)s::int IS NULL OR r.region_id = %(region_id)s::int)
   AND NOT EXISTS (
     SELECT 1

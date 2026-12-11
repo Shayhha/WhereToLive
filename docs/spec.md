@@ -560,13 +560,15 @@ The primary keys of `CountryYear` and `Climate` start with `iso3`, so they suit 
 | Query | Without | With | Index used |
 |---|---|---|---|
 | Countries with a mild, dry January over 10 years | 7.9 ms | **2.9 ms** | `Climate(month, year)` |
-| Similar countries in one year | 2.1 ms | **1.1 ms** | `CountryYear(year)` |
-| Rank countries on 6 indicators for one year | 6.6 ms | **6.2 ms** | `CountryYear(year)` |
+| Similar countries in one year\* | 1.0 ms | **0.64 ms** | `CountryYear(year)` |
+| Rank countries on 6 indicators for one year\* | 21 ms | **17 ms** | `CountryYear(year)` |
 | Cities with rent up to $150 | 0.93 ms | **0.60 ms** | `City(rent_center)` |
 | Cities with rent up to $800 | 1.0 ms | 1.0 ms | none |
 
+\* Measured again, on another computer, after these two queries were rewritten with SQL from the course (section 7.6). Times differ between computers, so compare the two columns of a row, not one row with another.
+
 - **`Climate` gains the most**, because it is the largest table.
-- **The ranking gains little.** Finding the rows of one year is a small part of its work; most time goes to computing points and scores.
+- **The ranking gains little.** Finding the rows of one year is a small part of its work; most time goes to comparing every ranked country with every other on each indicator. The window functions we used first took 3.7 ms on the same computer. We accept 17 ms to use only SQL from the course.
 - **The rent index helps only for low limits.** $800 covers most cities, so reading the whole table is as fast, and PostgreSQL correctly ignores the index.
 - **No index on `Country(region_id)`.** In an earlier test PostgreSQL ignored it, because the table has only 217 rows.
 
@@ -576,7 +578,7 @@ The primary keys of `CountryYear` and `Climate` start with `iso3`, so they suit 
 
 | Screen | The user does | The system returns | SQL it shows |
 |---|---|---|---|
-| **Rank** | Picks a preset or sets how much each indicator matters, plus a year and optionally a region | Countries ordered by score, the reason for each score, and a "not ranked" list | Join, window function |
+| **Rank** | Picks a preset or sets how much each indicator matters, plus a year and optionally a region | Countries ordered by score, the reason for each score, and a "not ranked" list | Join, `GROUP BY` and `HAVING`, self-join |
 | **Search** | Filters by region, indicators and climate, such as homicides below 2 and a mild January | Matching countries with their details | Joins, `GROUP BY`, `HAVING` |
 | **Cities** | Sets a maximum rent and optionally a country | Cities with their prices, and what is left of a salary after rent, utilities and internet | Join, calculation, `ORDER BY` |
 | **Compare** | Picks 2–4 countries and a year | Their values and monthly climate side by side, with the region average | Join, outer join for gaps |
@@ -593,7 +595,7 @@ The primary keys of `CountryYear` and `Climate` start with `iso3`, so they suit 
 
 **Why percentile points?** Our first design scaled values between the minimum and maximum. On real data one extreme country squeezed the rest together. For homicides, the median country already got 97 points out of 100, so giving safety a high importance changed little. Percentiles spread countries evenly. The cost is that they ignore how large a gap is: first and second place may be nearly equal or far apart. We therefore always show the real values too.
 
-In SQL the points are `CUME_DIST()` over each indicator. Unlike `PERCENT_RANK()`, it gives full points to every country tied at the best value, such as 100% electricity access.
+In SQL the points come from a self-join: each value is joined to the values of the same indicator that are equal or worse, and `COUNT` gives how many there are. Counting equal values gives full points to every country tied at the best value. The score divides only once, at the end, so countries with equal scores always share a rank. The window functions we used first, `CUME_DIST()` and `RANK()`, computed in floating point and split six such ties with the Balanced preset.
 
 ### 7.2 What each result shows
 
@@ -645,19 +647,21 @@ Each file in [sql/queries/](../sql/queries) is one query, with its parameters ex
 
 | File | Screen | What it uses |
 |---|---|---|
-| `rank.sql` | Rank | `GROUP BY` and `HAVING`, `CUME_DIST()` and `RANK()` window functions, weighted average |
+| `rank.sql` | Rank | `GROUP BY` and `HAVING` (countries with every chosen indicator), self-join with `COUNT` (points), correlated subquery (rank), weighted average |
 | `not_ranked.sql` | Rank | `CROSS JOIN`, `NOT EXISTS` |
 | `search.sql` | Search | Join of four tables, `GROUP BY`, `HAVING` on the 10-year climate |
 | `cities.sql` | Cities | Join, calculation, `NULLS LAST` |
 | `compare.sql`, `compare_climate.sql` | Compare | Outer joins that keep missing values, averages per region |
-| `trends.sql` | Trends | Subquery, `FILTER` |
-| `similar.sql` | Similar countries | Self-join, standardising and Euclidean distance |
+| `trends.sql` | Trends | Subqueries in `WHERE` and `FROM`, outer join |
+| `similar.sql` | Similar countries | Self-join, standard deviation from `SUM` and `COUNT`, Euclidean distance |
 
-**The view `YearlyValue`** shows `CountryYear` with one row per value instead of one column per indicator. The user chooses the indicators, so without it the ranking would need SQL text built in Python. The view stores nothing, and the table keeps its named columns and constraints.
+**The view `YearlyValue`** shows `CountryYear` with one row per value instead of one column per indicator. The user chooses the indicators, so without it the ranking would need SQL text built in Python. The view stores nothing, and the table keeps its named columns and constraints. It is built with `UNION ALL`, one `SELECT` per indicator. Its column `signed_value` is the value where higher is better and minus the value where lower is better, so one comparison, `>=`, means "at least as good" for every indicator.
+
+**Only SQL from the course for the calculations.** Points, scores, ranks, averages and distances use joins, subqueries, `GROUP BY` and `HAVING`, outer joins and `UNION ALL` as taught. What only passes data to and from the screens may use more: JSON for the weights and for the details of a score, lists of countries, `ROUND` and `LIMIT`. `WITH` only names a subquery in `FROM`, so that it can be used twice. A test fails if a window function, `LATERAL`, `FILTER`, `CASE` or `STDDEV` appears.
 
 **Try them:** `python sql/demo.py` runs all queries with example values, and `python sql/demo.py --plan rank` also shows how PostgreSQL runs one.
 
-**How we know they are right:** `tests/test_queries.py` computes the answers again with pandas and compares. It also checks that a region filter does not change the world ranks, and that all 217 countries are either ranked or listed as not ranked.
+**How we know they are right:** `tests/test_queries.py` computes the answers again with pandas and compares. It also checks that a region filter does not change the world ranks, that all 217 countries are either ranked or listed as not ranked, and, with exact fractions, that countries with equal scores share a rank.
 
 ## 8. Technology
 

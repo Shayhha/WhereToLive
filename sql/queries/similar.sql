@@ -3,16 +3,32 @@
 --
 -- Euclidean distance over four indicators. Each is standardised first (mean 0, deviation 1),
 -- so that GDP in dollars does not outweigh the others. Countries that lack a value are left out.
-WITH standardised AS (
-  SELECT iso3, gdp_per_person, life_expectancy, unemployment, internet_users,
-         (gdp_per_person  - AVG(gdp_per_person)  OVER ()) / STDDEV(gdp_per_person)  OVER () AS z_gdp,
-         (life_expectancy - AVG(life_expectancy) OVER ()) / STDDEV(life_expectancy) OVER () AS z_life,
-         (unemployment    - AVG(unemployment)    OVER ()) / STDDEV(unemployment)    OVER () AS z_work,
-         (internet_users  - AVG(internet_users)  OVER ()) / STDDEV(internet_users)  OVER () AS z_net
+WITH complete AS (  -- the countries with all four values in that year
+  SELECT iso3, gdp_per_person, life_expectancy, unemployment, internet_users
   FROM CountryYear
   WHERE year = %(year)s
     AND gdp_per_person IS NOT NULL AND life_expectancy IS NOT NULL
     AND unemployment IS NOT NULL AND internet_users IS NOT NULL
+),
+mean AS (
+  SELECT AVG(gdp_per_person) AS gdp, AVG(life_expectancy) AS life,
+         AVG(unemployment) AS work, AVG(internet_users) AS net
+  FROM complete
+),
+deviation AS (  -- standard deviation: the typical distance from the mean
+  SELECT SQRT(SUM(POWER(c.gdp_per_person  - m.gdp,  2)) / (COUNT(*) - 1)) AS gdp,
+         SQRT(SUM(POWER(c.life_expectancy - m.life, 2)) / (COUNT(*) - 1)) AS life,
+         SQRT(SUM(POWER(c.unemployment    - m.work, 2)) / (COUNT(*) - 1)) AS work,
+         SQRT(SUM(POWER(c.internet_users  - m.net,  2)) / (COUNT(*) - 1)) AS net
+  FROM complete c, mean m
+),
+standardised AS (
+  SELECT c.iso3, c.gdp_per_person, c.life_expectancy, c.unemployment, c.internet_users,
+         (c.gdp_per_person  - m.gdp)  / d.gdp  AS z_gdp,
+         (c.life_expectancy - m.life) / d.life AS z_life,
+         (c.unemployment    - m.work) / d.work AS z_work,
+         (c.internet_users  - m.net)  / d.net  AS z_net
+  FROM complete c, mean m, deviation d
 )
 SELECT c.iso3, c.name AS country,
        ROUND(SQRT(POWER(o.z_gdp - me.z_gdp, 2) + POWER(o.z_life - me.z_life, 2)
