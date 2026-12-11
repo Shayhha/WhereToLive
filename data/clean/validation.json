@@ -1,0 +1,172 @@
+{
+  "adult_mortality": {
+    "flagged": 479,
+    "flagged_and_wrong": 479,
+    "missed": 93,
+    "share_of_wrong_found": 0.84,
+    "repaired": 448,
+    "error_before": 179.1,
+    "error_after": 30.6
+  },
+  "yearly_gaps": {
+    "happiness": {
+      "knn": 0.2647205673758865,
+      "knn_longer_gap": 0.31693001443001445,
+      "overall_mean": 0.9595895660536122
+    },
+    "social_support": {
+      "knn": 0.029548640915593703,
+      "knn_longer_gap": 0.03478807471264368,
+      "overall_mean": 0.1007333592333592
+    },
+    "freedom": {
+      "knn": 0.04148074074074074,
+      "knn_longer_gap": 0.05010044642857143,
+      "overall_mean": 0.10749568965517241
+    },
+    "corruption": {
+      "knn": 0.039912518853695324,
+      "knn_longer_gap": 0.04825192012288787,
+      "overall_mean": 0.12835547091891458
+    },
+    "population": {
+      "knn": 279213.38866843004,
+      "knn_longer_gap": 448993.78659611987,
+      "overall_mean": 41694255.172354266
+    },
+    "gdp_per_person": {
+      "knn": 641.0564442307831,
+      "knn_longer_gap": 941.6412735942678,
+      "overall_mean": 17713.783540550678
+    },
+    "unemployment": {
+      "knn": 0.5428824617010036,
+      "knn_longer_gap": 0.8580322239830955,
+      "overall_mean": 5.00969037312176
+    },
+    "inflation": {
+      "knn": 13.000097593766988,
+      "knn_longer_gap": 19.79313491562204,
+      "overall_mean": 26.679289791182953
+    },
+    "life_expectancy": {
+      "knn": 0.47636443196971545,
+      "knn_longer_gap": 0.7584876209833527,
+      "overall_mean": 7.265077515596447
+    },
+    "infant_mortality": {
+      "knn": 1.1559766763848396,
+      "knn_longer_gap": 1.663411078717201,
+      "overall_mean": 25.162217981736635
+    },
+    "adult_mortality": {
+      "knn": 5.573770491803278,
+      "knn_longer_gap": 8.522130013831259,
+      "overall_mean": 93.73042823686852
+    },
+    "physicians": {
+      "knn": 0.09163149678604227,
+      "knn_longer_gap": 0.11931802816901409,
+      "overall_mean": 1.3343093169980194
+    },
+    "air_pollution": {
+      "knn": 1.059162999919832,
+      "knn_longer_gap": 1.2426016052255642,
+      "overall_mean": 11.77564572164552
+    },
+    "secondary_enrolment": {
+      "knn": 2.069931748330847,
+      "knn_longer_gap": 3.0219438349614642,
+      "overall_mean": 25.50415356809913
+    },
+    "homicide_rate": {
+      "knn": 1.0204948534026612,
+      "knn_longer_gap": 1.30724678559831,
+      "overall_mean": 7.514987062777349
+    },
+    "internet_users": {
+      "knn": 1.90613665140978,
+      "knn_longer_gap": 2.8206764938777455,
+      "overall_mean": 27.953620629627782
+    }
+  },
+  "series_ends": {
+    "social_support": {
+      "knn": 0.045933019976498235,
+      "overall_mean": 0.10233437969271394
+    },
+    "freedom": {
+      "knn": 0.06208705882352941,
+      "overall_mean": 0.11455755589881238
+    },
+    "corruption": {
+      "knn": 0.05203753026634383,
+      "overall_mean": 0.1366307332638228
+    },
+    "gdp_per_person": {
+      "knn": 1470.2612930646987,
+      "overall_mean": 18625.037030151714
+    },
+    "unemployment": {
+      "knn": 0.8859919354838709,
+      "overall_mean": 4.751235780144562
+    },
+    "physicians": {
+      "knn": 0.17689644902634594,
+      "overall_mean": 1.4066808432697557
+    },
+    "secondary_enrolment": {
+      "knn": 3.7569918157620594,
+      "overall_mean": 26.50349905692602
+    },
+    "homicide_rate": {
+      "knn": 2.3807156035880386,
+      "overall_mean": 7.852554970446641
+    },
+    "internet_users": {
+      "knn": 2.7324095148737175,
+      "overall_mean": 39.283092836513376
+    }
+  },
+  "city_rents": {
+    "other_rent_known": {
+      "rent_center": {
+        "knn": 140.9,
+        "knn_percent_off": 18.2,
+        "country_median": 207.1,
+        "country_median_percent_off": 26.1,
+        "overall_mean": 460.3
+      },
+      "rent_outside": {
+        "knn": 111.0,
+        "knn_percent_off": 17.8,
+        "country_median": 165.4,
+        "country_median_percent_off": 26.2,
+        "overall_mean": 390.1
+      }
+    },
+    "no_rent_or_salary": {
+      "rent_center": {
+        "knn": 200.3,
+        "knn_percent_off": 25.3,
+        "country_median": 198.3,
+        "country_median_percent_off": 24.9,
+        "overall_mean": 450.9
+      },
+      "rent_outside": {
+        "knn": 154.0,
+        "knn_percent_off": 23.6,
+        "country_median": 157.6,
+        "country_median_percent_off": 23.9,
+        "overall_mean": 375.4
+      },
+      "salary": {
+        "knn": 419.4,
+        "knn_percent_off": 17.5,
+        "country_median": 414.3,
+        "country_median_percent_off": 17.0,
+        "overall_mean": 1298.4
+      }
+    }
+  }
+}

@@ -36,7 +36,11 @@ You need Python 3.11 or newer and PostgreSQL 18 running.
 
 1. Install the packages: `pip install -r requirements.txt`
 2. Copy `.env.example` to `.env` and write your own PostgreSQL password in it. Git ignores `.env`, so the password stays on your computer.
-3. Run:
+3. Run `python etl/load.py`.
+
+That is all: the clean data is in git (`data/clean/`), so `load.py` builds exactly the database that the report describes, without downloading anything. It creates the database `wheretolive` and should report 103,790 rows. Running it again rebuilds the 5 tables from the clean files.
+
+**To redo the cleaning from the sources:**
 
 ```
 python etl/download.py
@@ -44,9 +48,9 @@ python etl/clean.py
 python etl/load.py
 ```
 
-`download.py` fetches all datasets into `data/raw/` (about 71 MB, most of it the GeoNames list of places) and needs no Kaggle account. `clean.py` writes one CSV per table into `data/clean/`, plus a log of every change. `load.py` creates the database `wheretolive` and should report 103,790 rows. Running it again rebuilds the 5 tables from the clean files.
+`download.py` fetches all datasets into `data/raw/` (about 71 MB, most of it the GeoNames list of places) and needs no Kaggle account. `clean.py` writes one CSV per table into `data/clean/`, plus a log of every change.
 
-**Did we get the same data?** `clean.py` prints a `fingerprint`. Ours is **`dcd9c43aa970`**. If yours is different, a source was probably updated: compare `data/raw/manifest.json` on both computers.
+**Did we get the same data?** `clean.py` prints a `fingerprint`. Ours is **`dcd9c43aa970`**, and `git status` shows whether any clean file changed. If something did, a source was probably updated: compare `data/raw/manifest.json` on both computers.
 
 ## Check it
 
@@ -63,7 +67,7 @@ sql/            schema.sql, queries/ (one file per screen), demo.py
 tests/          the tests above
 docs/           design, spec, cleaning rules, report
 data/raw/       the downloaded sources (not in git)
-data/clean/     one CSV per table, and the logs of every change
+data/clean/     one CSV per table, and the logs of every change (in git)
 ```
 
 ## Tech stack

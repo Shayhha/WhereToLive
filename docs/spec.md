@@ -65,9 +65,11 @@ We use **9 datasets**. Five supply the values in the database, three help with n
 **What the licenses ask of us**
 - **World Bank, CRU TS, the ISO list and GeoNames:** name the source. The report does this in its data table.
 - **WHO (6):** its terms allow use for public health purposes and do not allow changing the data without permission. We only compare our repairs with it, and we do not publish or load it.
-- **Still unclear:** the Kaggle WHO file (2) has no clear license, and the city prices (8) come from Numbeo even though Kaggle marks them CC0. We name both sources and keep all raw files out of git.
+- **Still unclear:** the Kaggle WHO file (2) has no clear license, and the city prices (8) come from Numbeo even though Kaggle marks them CC0. We name both sources and keep the raw files out of git. The cleaned tables in `data/clean/`, which hold values derived from them, are in the repository so that the database can be rebuilt exactly.
 
 Raw files stay out of git. Run `python etl/download.py` to fetch them. World Bank and GeoNames files are updated over time, so the script records the date and a checksum of every file in `data/raw/manifest.json`. If the counts in this spec stop matching, compare the manifests first.
+
+The clean data is in git (`data/clean/`), so the numbers in this spec and the report stay reproducible: `python etl/load.py` builds the same database without downloading anything. After running `clean.py` on fresh downloads, `git status` shows whether any clean file changed.
 
 ### 3.1 Did we consider better datasets?
 

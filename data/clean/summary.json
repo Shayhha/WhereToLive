@@ -1,0 +1,48 @@
+{
+  "fingerprint": "dcd9c43aa970",
+  "rows_read": {
+    "happiness": 2363,
+    "who_adult_mortality": 2928,
+    "cities": 4956,
+    "cities_in_scope": 4945
+  },
+  "rows_written": {
+    "region": 17,
+    "country": 217,
+    "country_year": 7576,
+    "climate": 91140,
+    "city": 4840
+  },
+  "total_rows": 103790,
+  "total_values": 294856,
+  "original_values": 288061,
+  "changes": {
+    "filled": 6345,
+    "repaired": 450,
+    "removed": 36,
+    "moved": 4,
+    "merged": 1
+  },
+  "names": {
+    "exact": 198,
+    "manual": 31,
+    "normalised": 16,
+    "sorted words": 7,
+    "jaccard": 4,
+    "excluded": 4
+  },
+  "city_places": {
+    "main name": 4656,
+    "other name": 214,
+    "not found": 40,
+    "by hand": 31,
+    "other country": 4,
+    "ambiguous": 291,
+    "merged": 1,
+    "parts": 13
+  },
+  "world_bank_groups_removed": 49,
+  "climate_places_removed": 29,
+  "life_expectancy_shared": 2928,
+  "life_expectancy_conflicts": 420
+}

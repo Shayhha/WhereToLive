@@ -167,7 +167,8 @@ backend/               FastAPI: one endpoint per screen
 frontend/              React and TypeScript: six screens
 tests/                 cleaning functions, constraints, ranking
 docs/                  spec, design, report
-data/raw/, data/clean/ generated, not in git
+data/raw/              downloaded, not in git
+data/clean/            written by clean.py, in git, so load.py works without downloading
 ```
 
 ### 4.1 Cleaning files

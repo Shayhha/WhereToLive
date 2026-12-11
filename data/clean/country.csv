@@ -1,0 +1,218 @@
+iso3,name,region_id
+ABW,Aruba,5
+AFG,Afghanistan,13
+AGO,Angola,15
+ALB,Albania,14
+AND,Andorra,14
+ARE,United Arab Emirates,16
+ARG,Argentina,5
+ARM,Armenia,16
+ASM,American Samoa,11
+ATG,Antigua and Barbuda,5
+AUS,Australia,1
+AUT,Austria,17
+AZE,Azerbaijan,16
+BDI,Burundi,15
+BEL,Belgium,17
+BEN,Benin,15
+BFA,Burkina Faso,15
+BGD,Bangladesh,13
+BGR,Bulgaria,4
+BHR,Bahrain,16
+BHS,Bahamas,5
+BIH,Bosnia and Herzegovina,14
+BLR,Belarus,4
+BLZ,Belize,5
+BMU,Bermuda,9
+BOL,"Bolivia, Plurinational State of",5
+BRA,Brazil,5
+BRB,Barbados,5
+BRN,Brunei Darussalam,12
+BTN,Bhutan,13
+BWA,Botswana,15
+CAF,Central African Republic,15
+CAN,Canada,9
+CHE,Switzerland,17
+CHL,Chile,5
+CHN,China,3
+CIV,Côte d'Ivoire,15
+CMR,Cameroon,15
+COD,"Congo, Democratic Republic of the",15
+COG,Congo,15
+COL,Colombia,5
+COM,Comoros,15
+CPV,Cabo Verde,15
+CRI,Costa Rica,5
+CUB,Cuba,5
+CUW,Curaçao,5
+CYM,Cayman Islands,5
+CYP,Cyprus,16
+CZE,Czechia,4
+DEU,Germany,17
+DJI,Djibouti,15
+DMA,Dominica,5
+DNK,Denmark,10
+DOM,Dominican Republic,5
+DZA,Algeria,8
+ECU,Ecuador,5
+EGY,Egypt,8
+ERI,Eritrea,15
+ESP,Spain,14
+EST,Estonia,10
+ETH,Ethiopia,15
+FIN,Finland,10
+FJI,Fiji,6
+FRA,France,17
+FRO,Faroe Islands,10
+FSM,"Micronesia, Federated States of",7
+GAB,Gabon,15
+GBR,United Kingdom of Great Britain and Northern Ireland,10
+GEO,Georgia,16
+GHA,Ghana,15
+GIB,Gibraltar,14
+GIN,Guinea,15
+GMB,Gambia,15
+GNB,Guinea-Bissau,15
+GNQ,Equatorial Guinea,15
+GRC,Greece,14
+GRD,Grenada,5
+GRL,Greenland,9
+GTM,Guatemala,5
+GUM,Guam,7
+GUY,Guyana,5
+HKG,Hong Kong,3
+HND,Honduras,5
+HRV,Croatia,14
+HTI,Haiti,5
+HUN,Hungary,4
+IDN,Indonesia,12
+IMN,Isle of Man,10
+IND,India,13
+IRL,Ireland,10
+IRN,"Iran, Islamic Republic of",13
+IRQ,Iraq,16
+ISL,Iceland,10
+ISR,Israel,16
+ITA,Italy,14
+JAM,Jamaica,5
+JOR,Jordan,16
+JPN,Japan,3
+KAZ,Kazakhstan,2
+KEN,Kenya,15
+KGZ,Kyrgyzstan,2
+KHM,Cambodia,12
+KIR,Kiribati,7
+KNA,Saint Kitts and Nevis,5
+KOR,"Korea, Republic of",3
+KWT,Kuwait,16
+LAO,Lao People's Democratic Republic,12
+LBN,Lebanon,16
+LBR,Liberia,15
+LBY,Libya,8
+LCA,Saint Lucia,5
+LIE,Liechtenstein,17
+LKA,Sri Lanka,13
+LSO,Lesotho,15
+LTU,Lithuania,10
+LUX,Luxembourg,17
+LVA,Latvia,10
+MAC,Macao,3
+MAF,Saint Martin (French part),5
+MAR,Morocco,8
+MCO,Monaco,17
+MDA,"Moldova, Republic of",4
+MDG,Madagascar,15
+MDV,Maldives,13
+MEX,Mexico,5
+MHL,Marshall Islands,7
+MKD,North Macedonia,14
+MLI,Mali,15
+MLT,Malta,14
+MMR,Myanmar,12
+MNE,Montenegro,14
+MNG,Mongolia,3
+MNP,Northern Mariana Islands,7
+MOZ,Mozambique,15
+MRT,Mauritania,15
+MUS,Mauritius,15
+MWI,Malawi,15
+MYS,Malaysia,12
+NAM,Namibia,15
+NCL,New Caledonia,6
+NER,Niger,15
+NGA,Nigeria,15
+NIC,Nicaragua,5
+NLD,"Netherlands, Kingdom of the",17
+NOR,Norway,10
+NPL,Nepal,13
+NRU,Nauru,7
+NZL,New Zealand,1
+OMN,Oman,16
+PAK,Pakistan,13
+PAN,Panama,5
+PER,Peru,5
+PHL,Philippines,12
+PLW,Palau,7
+PNG,Papua New Guinea,6
+POL,Poland,4
+PRI,Puerto Rico,5
+PRK,"Korea, Democratic People's Republic of",3
+PRT,Portugal,14
+PRY,Paraguay,5
+PSE,"Palestine, State of",16
+PYF,French Polynesia,11
+QAT,Qatar,16
+ROU,Romania,4
+RUS,Russian Federation,4
+RWA,Rwanda,15
+SAU,Saudi Arabia,16
+SDN,Sudan,8
+SEN,Senegal,15
+SGP,Singapore,12
+SLB,Solomon Islands,6
+SLE,Sierra Leone,15
+SLV,El Salvador,5
+SMR,San Marino,14
+SOM,Somalia,15
+SRB,Serbia,14
+SSD,South Sudan,15
+STP,Sao Tome and Principe,15
+SUR,Suriname,5
+SVK,Slovakia,4
+SVN,Slovenia,14
+SWE,Sweden,10
+SWZ,Eswatini,15
+SXM,Sint Maarten (Dutch part),5
+SYC,Seychelles,15
+SYR,Syrian Arab Republic,16
+TCA,Turks and Caicos Islands,5
+TCD,Chad,15
+TGO,Togo,15
+THA,Thailand,12
+TJK,Tajikistan,2
+TKM,Turkmenistan,2
+TLS,Timor-Leste,12
+TON,Tonga,11
+TTO,Trinidad and Tobago,5
+TUN,Tunisia,8
+TUR,Türkiye,16
+TUV,Tuvalu,11
+TWN,Taiwan,3
+TZA,"Tanzania, United Republic of",15
+UGA,Uganda,15
+UKR,Ukraine,4
+URY,Uruguay,5
+USA,United States of America,9
+UZB,Uzbekistan,2
+VCT,Saint Vincent and the Grenadines,5
+VEN,"Venezuela, Bolivarian Republic of",5
+VGB,Virgin Islands (British),5
+VIR,Virgin Islands (U.S.),5
+VNM,Viet Nam,12
+VUT,Vanuatu,6
+WSM,Samoa,11
+XKX,Kosovo,14
+YEM,Yemen,16
+ZAF,South Africa,15
+ZMB,Zambia,15
+ZWE,Zimbabwe,15

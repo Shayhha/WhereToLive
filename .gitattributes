@@ -1,0 +1,4 @@
+# The clean data is written with Unix line endings on every computer. Keeping them in git makes
+# "git status" after clean.py a check that two computers got exactly the same data.
+data/clean/*.csv  text eol=lf
+data/clean/*.json text eol=lf

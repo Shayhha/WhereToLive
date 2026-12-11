@@ -1,0 +1,261 @@
+name,iso3,method,matched_to,jaccard,edit_distance
+Afghanistan,AFG,exact,Afghanistan,1.0,0.0
+Albania,ALB,exact,Albania,1.0,0.0
+Algeria,DZA,exact,Algeria,1.0,0.0
+American Samoa,ASM,exact,American Samoa,1.0,0.0
+Andorra,AND,exact,Andorra,1.0,0.0
+Angola,AGO,exact,Angola,1.0,0.0
+Anguilla,AIA,exact,Anguilla,1.0,0.0
+Antigua And Barbuda,ATG,normalised,Antigua and Barbuda,1.0,0.0
+Antigua and Barbuda,ATG,exact,Antigua and Barbuda,1.0,0.0
+Argentina,ARG,exact,Argentina,1.0,0.0
+Armenia,ARM,exact,Armenia,1.0,0.0
+Aruba,ABW,exact,Aruba,1.0,0.0
+Australia,AUS,exact,Australia,1.0,0.0
+Austria,AUT,exact,Austria,1.0,0.0
+Azerbaijan,AZE,exact,Azerbaijan,1.0,0.0
+Bahamas,BHS,exact,Bahamas,1.0,0.0
+Bahrain,BHR,exact,Bahrain,1.0,0.0
+Bangladesh,BGD,exact,Bangladesh,1.0,0.0
+Barbados,BRB,exact,Barbados,1.0,0.0
+Belarus,BLR,exact,Belarus,1.0,0.0
+Belgium,BEL,exact,Belgium,1.0,0.0
+Belize,BLZ,exact,Belize,1.0,0.0
+Benin,BEN,exact,Benin,1.0,0.0
+Bermuda,BMU,exact,Bermuda,1.0,0.0
+Bhutan,BTN,exact,Bhutan,1.0,0.0
+Bolivia,BOL,manual,"Bolivia, Plurinational State of",0.18,23.0
+Bolivia (Plurinational State of),BOL,normalised,"Bolivia, Plurinational State of",1.0,0.0
+Bosnia And Herzegovina,BIH,normalised,Bosnia and Herzegovina,1.0,0.0
+Bosnia and Herzegovina,BIH,exact,Bosnia and Herzegovina,1.0,0.0
+Botswana,BWA,exact,Botswana,1.0,0.0
+Brazil,BRA,exact,Brazil,1.0,0.0
+British Virgin Islands,VGB,sorted words,Virgin Islands (British),0.74,16.0
+Brunei,BRN,manual,Brunei Darussalam,0.27,11.0
+Brunei Darussalam,BRN,exact,Brunei Darussalam,1.0,0.0
+Bulgaria,BGR,exact,Bulgaria,1.0,0.0
+Burkina Faso,BFA,exact,Burkina Faso,1.0,0.0
+Burundi,BDI,exact,Burundi,1.0,0.0
+Cabo Verde,CPV,exact,Cabo Verde,1.0,0.0
+Cambodia,KHM,exact,Cambodia,1.0,0.0
+Cameroon,CMR,exact,Cameroon,1.0,0.0
+Canada,CAN,exact,Canada,1.0,0.0
+Cape Verde,CPV,manual,Cabo Verde,0.33,2.0
+Central African Republic,CAF,exact,Central African Republic,1.0,0.0
+Chad,TCD,exact,Chad,1.0,0.0
+Chile,CHL,exact,Chile,1.0,0.0
+China,CHN,exact,China,1.0,0.0
+Colombia,COL,exact,Colombia,1.0,0.0
+Comoros,COM,exact,Comoros,1.0,0.0
+Congo,COG,exact,Congo,1.0,0.0
+Congo (Brazzaville),COG,manual,Congo,0.2,12.0
+Congo (Kinshasa),COD,manual,"Congo, Democratic Republic of the",0.11,25.0
+Cook Islands,COK,exact,Cook Islands,1.0,0.0
+Costa Rica,CRI,exact,Costa Rica,1.0,0.0
+Croatia,HRV,exact,Croatia,1.0,0.0
+Cuba,CUB,exact,Cuba,1.0,0.0
+Curacao,CUW,normalised,Curaçao,1.0,0.0
+Cyprus,CYP,exact,Cyprus,1.0,0.0
+Czech Republic,CZE,manual,Czechia,0.21,8.0
+Czechia,CZE,exact,Czechia,1.0,0.0
+Côte d'Ivoire,CIV,exact,Côte d'Ivoire,1.0,0.0
+Democratic People's Republic of Korea,PRK,sorted words,"Korea, Democratic People's Republic of",0.84,12.0
+Democratic Republic of the Congo,COD,sorted words,"Congo, Democratic Republic of the",0.81,12.0
+Denmark,DNK,exact,Denmark,1.0,0.0
+Djibouti,DJI,exact,Djibouti,1.0,0.0
+Dominica,DMA,exact,Dominica,1.0,0.0
+Dominican Republic,DOM,exact,Dominican Republic,1.0,0.0
+Ecuador,ECU,exact,Ecuador,1.0,0.0
+Egypt,EGY,exact,Egypt,1.0,0.0
+El Salvador,SLV,exact,El Salvador,1.0,0.0
+Equatorial Guinea,GNQ,exact,Equatorial Guinea,1.0,0.0
+Eritrea,ERI,exact,Eritrea,1.0,0.0
+Estonia,EST,exact,Estonia,1.0,0.0
+Eswatini,SWZ,exact,Eswatini,1.0,0.0
+Ethiopia,ETH,exact,Ethiopia,1.0,0.0
+Falkland Islands,FLK,manual,Falkland Islands (Malvinas),0.57,9.0
+Faroe Islands,FRO,exact,Faroe Islands,1.0,0.0
+Fiji,FJI,exact,Fiji,1.0,0.0
+Finland,FIN,exact,Finland,1.0,0.0
+France,FRA,exact,France,1.0,0.0
+French Guiana,GUF,exact,French Guiana,1.0,0.0
+French Polynesia,PYF,exact,French Polynesia,1.0,0.0
+Gabon,GAB,exact,Gabon,1.0,0.0
+Gambia,GMB,exact,Gambia,1.0,0.0
+Georgia,GEO,exact,Georgia,1.0,0.0
+Germany,DEU,exact,Germany,1.0,0.0
+Ghana,GHA,exact,Ghana,1.0,0.0
+Gibraltar,GIB,exact,Gibraltar,1.0,0.0
+Greece,GRC,exact,Greece,1.0,0.0
+Greenland,GRL,exact,Greenland,1.0,0.0
+Grenada,GRD,exact,Grenada,1.0,0.0
+Guadeloupe,GLP,exact,Guadeloupe,1.0,0.0
+Guatemala,GTM,exact,Guatemala,1.0,0.0
+Guinea,GIN,exact,Guinea,1.0,0.0
+Guinea-Bissau,GNB,exact,Guinea-Bissau,1.0,0.0
+Guyana,GUY,exact,Guyana,1.0,0.0
+Haiti,HTI,exact,Haiti,1.0,0.0
+Honduras,HND,exact,Honduras,1.0,0.0
+Hong Kong,HKG,exact,Hong Kong,1.0,0.0
+Hong Kong S.A.R. of China,HKG,manual,Hong Kong,0.3,15.0
+"Hong Kong S.A.R., China",HKG,manual,Hong Kong,0.35,12.0
+Hungary,HUN,exact,Hungary,1.0,0.0
+Iceland,ISL,exact,Iceland,1.0,0.0
+India,IND,exact,India,1.0,0.0
+Indonesia,IDN,exact,Indonesia,1.0,0.0
+Iran,IRN,manual,"Iran, Islamic Republic of",0.1,20.0
+Iran (Islamic Republic of),IRN,normalised,"Iran, Islamic Republic of",1.0,0.0
+Iraq,IRQ,exact,Iraq,1.0,0.0
+Ireland,IRL,exact,Ireland,1.0,0.0
+Isle Of Man,IMN,normalised,Isle of Man,1.0,0.0
+Israel,ISR,exact,Israel,1.0,0.0
+Italy,ITA,exact,Italy,1.0,0.0
+Ivory Coast,CIV,manual,Côte d'Ivoire,0.05,11.0
+Jamaica,JAM,exact,Jamaica,1.0,0.0
+Japan,JPN,exact,Japan,1.0,0.0
+Jersey,JEY,exact,Jersey,1.0,0.0
+Jordan,JOR,exact,Jordan,1.0,0.0
+Kazakhstan,KAZ,exact,Kazakhstan,1.0,0.0
+Kenya,KEN,exact,Kenya,1.0,0.0
+Kiribati,KIR,exact,Kiribati,1.0,0.0
+Kosovo,XKX,manual,,,
+Kosovo (Disputed Territory),XKX,manual,,,
+Kuwait,KWT,exact,Kuwait,1.0,0.0
+Kyrgyzstan,KGZ,exact,Kyrgyzstan,1.0,0.0
+Lao People's Democratic Republic,LAO,exact,Lao People's Democratic Republic,1.0,0.0
+Laos,LAO,manual,Lao People's Democratic Republic,0.03,28.0
+Latvia,LVA,exact,Latvia,1.0,0.0
+Lebanon,LBN,exact,Lebanon,1.0,0.0
+Lesotho,LSO,exact,Lesotho,1.0,0.0
+Liberia,LBR,exact,Liberia,1.0,0.0
+Libya,LBY,exact,Libya,1.0,0.0
+Liechtenstein,LIE,exact,Liechtenstein,1.0,0.0
+Lithuania,LTU,exact,Lithuania,1.0,0.0
+Luxembourg,LUX,exact,Luxembourg,1.0,0.0
+Macedonia,MKD,jaccard,North Macedonia,0.54,6.0
+Madagascar,MDG,exact,Madagascar,1.0,0.0
+Malawi,MWI,exact,Malawi,1.0,0.0
+Malaysia,MYS,exact,Malaysia,1.0,0.0
+Maldives,MDV,exact,Maldives,1.0,0.0
+Mali,MLI,exact,Mali,1.0,0.0
+Malta,MLT,exact,Malta,1.0,0.0
+Marshall Islands,MHL,exact,Marshall Islands,1.0,0.0
+Martinique,MTQ,exact,Martinique,1.0,0.0
+Mauritania,MRT,exact,Mauritania,1.0,0.0
+Mauritius,MUS,exact,Mauritius,1.0,0.0
+Mexico,MEX,exact,Mexico,1.0,0.0
+Micronesia (Federated States of),FSM,normalised,"Micronesia, Federated States of",1.0,0.0
+Moldova,MDA,manual,"Moldova, Republic of",0.29,12.0
+Monaco,MCO,exact,Monaco,1.0,0.0
+Mongolia,MNG,exact,Mongolia,1.0,0.0
+Montenegro,MNE,exact,Montenegro,1.0,0.0
+Montserrat,MSR,exact,Montserrat,1.0,0.0
+Morocco,MAR,exact,Morocco,1.0,0.0
+Mozambique,MOZ,exact,Mozambique,1.0,0.0
+Myanmar,MMR,exact,Myanmar,1.0,0.0
+Namibia,NAM,exact,Namibia,1.0,0.0
+Nauru,NRU,exact,Nauru,1.0,0.0
+Nepal,NPL,exact,Nepal,1.0,0.0
+Netherlands,NLD,manual,"Netherlands, Kingdom of the",0.39,15.0
+New Caledonia,NCL,exact,New Caledonia,1.0,0.0
+New Zealand,NZL,exact,New Zealand,1.0,0.0
+Nicaragua,NIC,exact,Nicaragua,1.0,0.0
+Niger,NER,exact,Niger,1.0,0.0
+Nigeria,NGA,exact,Nigeria,1.0,0.0
+North Cyprus,,excluded,,,
+North Korea,PRK,manual,"Korea, Democratic People's Republic of",0.07,30.0
+North Macedonia,MKD,exact,North Macedonia,1.0,0.0
+Northern Cyprus,,excluded,,,
+Norway,NOR,exact,Norway,1.0,0.0
+Oman,OMN,exact,Oman,1.0,0.0
+Pakistan,PAK,exact,Pakistan,1.0,0.0
+Palestinian Territories,PSE,manual,"Palestine, State of",0.19,13.0
+Panama,PAN,exact,Panama,1.0,0.0
+Papua New Guinea,PNG,exact,Papua New Guinea,1.0,0.0
+Paraguay,PRY,exact,Paraguay,1.0,0.0
+Peru,PER,exact,Peru,1.0,0.0
+Philippines,PHL,exact,Philippines,1.0,0.0
+Poland,POL,exact,Poland,1.0,0.0
+Portugal,PRT,exact,Portugal,1.0,0.0
+Puerto Rico,PRI,exact,Puerto Rico,1.0,0.0
+Qatar,QAT,exact,Qatar,1.0,0.0
+Republic of Korea,KOR,sorted words,"Korea, Republic of",0.67,12.0
+Republic of Moldova,MDA,sorted words,"Moldova, Republic of",0.7,16.0
+Reunion,REU,normalised,Réunion,1.0,0.0
+Romania,ROU,exact,Romania,1.0,0.0
+Russia,RUS,manual,Russian Federation,0.25,12.0
+Russian Federation,RUS,exact,Russian Federation,1.0,0.0
+Rwanda,RWA,exact,Rwanda,1.0,0.0
+Saint Helena,SHN,manual,"Saint Helena, Ascension and Tristan da Cunha",0.24,31.0
+Saint Kitts And Nevis,KNA,normalised,Saint Kitts and Nevis,1.0,0.0
+Saint Lucia,LCA,exact,Saint Lucia,1.0,0.0
+Saint Vincent And The Grenadines,VCT,normalised,Saint Vincent and the Grenadines,1.0,0.0
+Saint Vincent and the Grenadines,VCT,exact,Saint Vincent and the Grenadines,1.0,0.0
+Samoa,WSM,exact,Samoa,1.0,0.0
+San Marino,SMR,exact,San Marino,1.0,0.0
+Sao Tome And Principe,STP,normalised,Sao Tome and Principe,1.0,0.0
+Sao Tome and Principe,STP,exact,Sao Tome and Principe,1.0,0.0
+Saudi Arabia,SAU,exact,Saudi Arabia,1.0,0.0
+Senegal,SEN,exact,Senegal,1.0,0.0
+Serbia,SRB,exact,Serbia,1.0,0.0
+Seychelles,SYC,exact,Seychelles,1.0,0.0
+Sierra Leone,SLE,exact,Sierra Leone,1.0,0.0
+Singapore,SGP,exact,Singapore,1.0,0.0
+Sint Maarten,SXM,jaccard,Sint Maarten (Dutch part),0.5,11.0
+Slovakia,SVK,exact,Slovakia,1.0,0.0
+Slovenia,SVN,exact,Slovenia,1.0,0.0
+Solomon Islands,SLB,exact,Solomon Islands,1.0,0.0
+Somalia,SOM,exact,Somalia,1.0,0.0
+Somaliland Region,,excluded,,,
+Somaliland region,,excluded,,,
+South Africa,ZAF,exact,South Africa,1.0,0.0
+South Korea,KOR,manual,"Korea, Republic of",0.14,15.0
+South Sudan,SSD,exact,South Sudan,1.0,0.0
+Spain,ESP,exact,Spain,1.0,0.0
+Sri Lanka,LKA,exact,Sri Lanka,1.0,0.0
+State of Palestine,PSE,sorted words,"Palestine, State of",0.68,16.0
+Sudan,SDN,exact,Sudan,1.0,0.0
+Suriname,SUR,exact,Suriname,1.0,0.0
+Swaziland,SWZ,manual,Eswatini,0.08,5.0
+Sweden,SWE,exact,Sweden,1.0,0.0
+Switzerland,CHE,exact,Switzerland,1.0,0.0
+Syria,SYR,manual,Syrian Arab Republic,0.17,15.0
+Syrian Arab Republic,SYR,exact,Syrian Arab Republic,1.0,0.0
+Taiwan,TWN,manual,"Taiwan, Province of China",0.18,18.0
+Taiwan Province of China,TWN,normalised,"Taiwan, Province of China",1.0,0.0
+Tajikistan,TJK,exact,Tajikistan,1.0,0.0
+Tanzania,TZA,manual,"Tanzania, United Republic of",0.24,19.0
+Thailand,THA,exact,Thailand,1.0,0.0
+The former Yugoslav republic of Macedonia,MKD,manual,North Macedonia,0.18,29.0
+Timor-Leste,TLS,exact,Timor-Leste,1.0,0.0
+Togo,TGO,exact,Togo,1.0,0.0
+Tonga,TON,exact,Tonga,1.0,0.0
+Trinidad & Tobago,TTO,jaccard,Trinidad and Tobago,0.76,4.0
+Trinidad And Tobago,TTO,normalised,Trinidad and Tobago,1.0,0.0
+Trinidad and Tobago,TTO,exact,Trinidad and Tobago,1.0,0.0
+Tunisia,TUN,exact,Tunisia,1.0,0.0
+Turkey,TUR,manual,Türkiye,0.29,2.0
+Turkiye,TUR,normalised,Türkiye,1.0,0.0
+Turkmenistan,TKM,exact,Turkmenistan,1.0,0.0
+Turks And Caicos Islands,TCA,normalised,Turks and Caicos Islands,1.0,0.0
+Tuvalu,TUV,exact,Tuvalu,1.0,0.0
+Türkiye,TUR,exact,Türkiye,1.0,0.0
+Uganda,UGA,exact,Uganda,1.0,0.0
+Ukraine,UKR,exact,Ukraine,1.0,0.0
+United Arab Emirates,ARE,exact,United Arab Emirates,1.0,0.0
+United Kingdom,GBR,manual,United Kingdom of Great Britain and Northern Ireland,0.24,38.0
+United Kingdom of Great Britain and Northern Ireland,GBR,exact,United Kingdom of Great Britain and Northern Ireland,1.0,0.0
+United Republic of Tanzania,TZA,sorted words,"Tanzania, United Republic of",0.79,18.0
+United States,USA,jaccard,United States of America,0.5,11.0
+United States of America,USA,exact,United States of America,1.0,0.0
+Uruguay,URY,exact,Uruguay,1.0,0.0
+Uzbekistan,UZB,exact,Uzbekistan,1.0,0.0
+Vanuatu,VUT,exact,Vanuatu,1.0,0.0
+Vatican City,VAT,manual,Holy See,0.0,11.0
+Venezuela,VEN,manual,"Venezuela, Bolivarian Republic of",0.23,23.0
+Venezuela (Bolivarian Republic of),VEN,normalised,"Venezuela, Bolivarian Republic of",1.0,0.0
+Viet Nam,VNM,exact,Viet Nam,1.0,0.0
+Vietnam,VNM,manual,Viet Nam,0.38,1.0
+Yemen,YEM,exact,Yemen,1.0,0.0
+Zambia,ZMB,exact,Zambia,1.0,0.0
+Zimbabwe,ZWE,exact,Zimbabwe,1.0,0.0

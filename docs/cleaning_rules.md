@@ -15,7 +15,7 @@ python etl/validate.py     measure how accurate the result is
 python etl/load.py         create the tables and load them
 ```
 
-`clean.py` prints a fingerprint. It must be **`dcd9c43aa970`** on both our computers. If it is not, a source was updated or a rule was changed.
+`clean.py` prints a fingerprint. It must be **`dcd9c43aa970`** on both our computers. If it is not, a source was updated or a rule was changed. The clean files are in git, so `git status` after `clean.py` also shows whether anything changed.
 
 ## What the cleaning changes
 
