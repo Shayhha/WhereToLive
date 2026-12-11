@@ -717,6 +717,9 @@ Each file in [sql/queries/](../sql/queries) is one query, with its parameters ex
 | `cities.sql` | Cities | Join, calculation, `City` joined with itself in two roles through an outer join (the city a borough belongs to), `NULLS LAST` |
 | `compare.sql`, `compare_climate.sql` | Compare | Outer joins that keep missing values, averages per region |
 | `trends.sql` | Trends | Subqueries in `WHERE` and `FROM`, outer join |
+| `region_leader.sql` | Trends | Finding witnesses: the country with the region's best value each year, with `>= ALL` |
+| `countries.sql` | All | Outer join and `COUNT(city_id)`, which gives 0 for a country without cities where `COUNT(*)` would give 1 |
+| `indicators.sql` | All | `GROUP BY` with `MIN`, `MAX` and `COUNT(DISTINCT)` |
 | `similar.sql` | Similar countries | Self-join, standard deviation from `SUM` and `COUNT`, Euclidean distance |
 
 **The view `YearlyValue`** shows `CountryYear` with one row per value instead of one column per indicator. The user chooses the indicators, so without it the ranking would need SQL text built in Python. The view stores nothing, and the table keeps its named columns and constraints. It is built with `UNION ALL`, one `SELECT` per indicator. Its column `signed_value` is the value where higher is better and minus the value where lower is better, so one comparison, `>=`, means "at least as good" for every indicator.

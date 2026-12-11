@@ -135,4 +135,4 @@ GROUP BY c.iso3, r.region_id
 HAVING AVG(m.temperature) BETWEEN 10 AND 20 AND AVG(m.rainfall) <= 60;
 ```
 
-**Other queries.** What is left of a salary after rent, utilities and internet in each city; a country next to its region's average, with outer joins that keep missing values; and the five most similar countries, by a self-join on standardised values. We checked every query by computing its answer again in Python.
+**Other queries.** What is left of a salary after rent, utilities and internet in each city, with the city a borough belongs to (`City` joined with itself); a country next to its region's average, with outer joins that keep missing values; the region's leading country each year, a witness found with `>= ALL`; the number of cities per country, where `COUNT(city_id)` gives 0 for a country without cities and `COUNT(*)` would give 1; and the five most similar countries, by a self-join on standardised values. We checked every query by computing its answer again in Python.

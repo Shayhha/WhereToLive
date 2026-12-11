@@ -42,7 +42,10 @@ EXAMPLES = {
     "compare": {"countries": ["ISR", "PRT"], "year": 2022},
     "compare_climate": {"countries": ["ISR", "PRT"], "year": 2022},
     "trends": {"iso3": "ISR", "indicator": "life_expectancy"},
+    "region_leader": {"iso3": "ISR", "indicator": "life_expectancy"},
     "similar": {"iso3": "ISR", "year": 2022},
+    "countries": {},
+    "indicators": {},
 }
 
 

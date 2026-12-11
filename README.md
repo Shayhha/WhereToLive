@@ -56,14 +56,23 @@ python etl/load.py
 
 - `python sql/demo.py` runs every query with example values; `python sql/demo.py --plan rank` also shows how PostgreSQL runs one.
 - `python etl/validate.py` measures how accurate the cleaning is, against official WHO data and by hiding known values.
-- `python -m pytest` runs 69 tests: the cleaning rules, the clean data, the constraints and the queries. The last two need the loaded database.
+- `python -m pytest` runs 85 tests: the cleaning rules, the clean data, the constraints, the queries and the API. The last three need the loaded database.
+
+## Run the application
+
+```
+uvicorn backend.app:app --reload
+```
+
+Then open `http://localhost:8000/docs`: it lists every endpoint of the API and lets you call it. Each endpoint runs one or two files from `sql/queries/`. The screens, in React, come next.
 
 ## Repository layout
 
 ```
 etl/            download.py, clean.py, validate.py, load.py
 etl/cleaning/   one file per cleaning topic, and the lists we checked by hand
-sql/            schema.sql, queries/ (one file per screen), demo.py
+sql/            schema.sql, queries/ (one file per question), demo.py
+backend/        the FastAPI app: one endpoint per screen
 tests/          the tests above
 docs/           design, spec, cleaning rules, report
 data/raw/       the downloaded sources (not in git)
@@ -85,5 +94,6 @@ PostgreSQL 18 · Python (pandas) for cleaning · FastAPI backend with handwritte
 - [x] Write and test the SQL queries
 - [x] Use only SQL from the course for the calculations
 - [x] Give every city one place, so that one place is one row
-- [ ] Build the application: backend and screens
+- [x] Build the backend: one endpoint per screen
+- [ ] Build the screens in React
 - [ ] Final report and demo, following the [work order](docs/spec.md#10-work-order)

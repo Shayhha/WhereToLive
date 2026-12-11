@@ -173,6 +173,22 @@ def test_trends(connection, years):
     assert np.allclose(result["region_average"].astype(float), mean, atol=0.0051)
 
 
+def test_region_leader_is_the_best_value_of_the_region_each_year(connection, years):
+    result = run(connection, "region_leader", indicator="homicide_rate")  # lower is better
+    country = pd.read_csv(CLEAN_DIR / "country.csv").set_index("iso3")["region_id"]
+    table = years[years["iso3"].map(country) == country["ISR"]].dropna(subset="homicide_rate")
+    best = table.groupby("year")["homicide_rate"].transform("min")
+    expected = table[table["homicide_rate"] == best]
+    assert set(zip(result["year"], result["iso3"])) == set(zip(expected["year"], expected["iso3"]))
+
+
+def test_countries_without_cities_count_zero(connection):
+    result = run(connection, "countries").set_index("iso3")["cities"]
+    cities = pd.read_csv(CLEAN_DIR / "city.csv", keep_default_na=False)["iso3"].value_counts()
+    assert len(result) == 217 and (result == 0).any()
+    assert result.to_dict() == {iso3: cities.get(iso3, 0) for iso3 in result.index}
+
+
 def test_similar(connection, years):
     fields = ["gdp_per_person", "life_expectancy", "unemployment", "internet_users"]
     table = years[years["year"] == 2022].set_index("iso3")[fields].dropna()

@@ -163,9 +163,9 @@ sql/
   schema.sql           tables, constraints, the three indexes and one view   DONE
   queries/             one file per query used by the application   DONE
   demo.py              run the queries with example values   DONE
-backend/               FastAPI: one endpoint per screen
+backend/               FastAPI: one endpoint per screen   DONE
 frontend/              React and TypeScript: six screens
-tests/                 cleaning functions, constraints, ranking
+tests/                 cleaning, clean data, constraints, queries and the API   DONE
 docs/                  spec, design, report
 data/raw/              downloaded, not in git
 data/clean/            written by clean.py, in git, so load.py works without downloading
@@ -194,17 +194,19 @@ Each lecture topic has its own file, so it is easy to show in the evaluation mee
 
 ### 4.2 Backend endpoints
 
-| Endpoint | Screen |
-|---|---|
-| `GET /api/options` | Lists of indicators, countries, regions and presets for all screens |
-| `POST /api/rank` | Rank |
-| `GET /api/compare` | Compare |
-| `GET /api/trends` | Trends |
-| `GET /api/similar` | Similar countries |
-| `GET /api/search` | Search |
-| `GET /api/cities` | Cities |
+| Endpoint | Screen | Runs |
+|---|---|---|
+| `GET /api/options` | All: the choices on every screen | `indicators.sql`, `countries.sql`, plus labels and presets from `backend/catalog.py` |
+| `POST /api/rank` | Rank | `rank.sql`, `not_ranked.sql` |
+| `GET /api/search` | Search | `search.sql` |
+| `GET /api/cities` | Cities | `cities.sql` |
+| `GET /api/compare` | Compare | `compare.sql`, `compare_climate.sql` |
+| `GET /api/trends` | Trends | `trends.sql`, `region_leader.sql` |
+| `GET /api/similar` | Similar countries | `similar.sql` |
 
-Each endpoint runs SQL from `sql/queries/` with parameters, which also prevents SQL injection. Calculations happen in SQL, not in Python.
+Each endpoint runs SQL from `sql/queries/` with parameters, which also prevents SQL injection. Calculations happen in SQL, not in Python; the API only checks the parameters, for example that an importance is 0 to 5 and that Compare gets 2 to 4 countries. The labels, units and presets of the indicators are text for the screens, so they live in `backend/catalog.py` rather than in a table; a test checks that it agrees with the view about which way is better.
+
+Run it with `uvicorn backend.app:app --reload`. `http://localhost:8000/docs` lists every endpoint and lets you call it. Once the frontend is built, the same address serves the screens too.
 
 ### 4.3 Frontend screens
 
