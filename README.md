@@ -4,7 +4,7 @@
 
 WhereToLive helps decide where to live. It brings nine public datasets about countries, their climate and the cost of living in their cities into one PostgreSQL database, and answers questions such as "which countries fit what matters to me?", "which safe countries have a mild January?" and "where is rent affordable on a local salary?". The focus is on **data cleaning and integration**, a **sound relational design** (keys, constraints, normal forms), **indexes** and **SQL**. The interface is kept simple.
 
-**Status:** the data pipeline, the database and the SQL queries are done and tested. The application (backend and screens) is next.
+**Status:** the data pipeline, the database, the SQL queries and the application are done and tested. The final report is next.
 
 ## Documents
 
@@ -60,11 +60,26 @@ python etl/load.py
 
 ## Run the application
 
+The backend is FastAPI; the six screens are React and TypeScript. You also need [Node.js](https://nodejs.org/) for the screens.
+
+**For the demo**, build the screens once, then one command serves everything:
+
 ```
-uvicorn backend.app:app --reload
+cd frontend
+npm install
+npm run build
+cd ..
+uvicorn backend.app:app
 ```
 
-Then open `http://localhost:8000/docs`: it lists every endpoint of the API and lets you call it. Each endpoint runs one or two files from `sql/queries/`. The screens, in React, come next.
+Open `http://localhost:8000`. `http://localhost:8000/docs` lists every endpoint of the API and lets you call it; each runs one or two files from `sql/queries/`.
+
+**While changing the screens**, run the two parts side by side, so a saved change shows at once:
+
+```
+uvicorn backend.app:app --reload          in one terminal
+cd frontend && npm run dev                in another; open http://localhost:5173
+```
 
 ## Repository layout
 
@@ -73,6 +88,7 @@ etl/            download.py, clean.py, validate.py, load.py
 etl/cleaning/   one file per cleaning topic, and the lists we checked by hand
 sql/            schema.sql, queries/ (one file per question), demo.py
 backend/        the FastAPI app: one endpoint per screen
+frontend/       the React screens; src/screens/ has one file per screen
 tests/          the tests above
 docs/           design, spec, cleaning rules, report
 data/raw/       the downloaded sources (not in git)
@@ -95,5 +111,5 @@ PostgreSQL 18 · Python (pandas) for cleaning · FastAPI backend with handwritte
 - [x] Use only SQL from the course for the calculations
 - [x] Give every city one place, so that one place is one row
 - [x] Build the backend: one endpoint per screen
-- [ ] Build the screens in React
+- [x] Build the screens in React
 - [ ] Final report and demo, following the [work order](docs/spec.md#10-work-order)

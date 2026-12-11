@@ -164,7 +164,7 @@ sql/
   queries/             one file per query used by the application   DONE
   demo.py              run the queries with example values   DONE
 backend/               FastAPI: one endpoint per screen   DONE
-frontend/              React and TypeScript: six screens
+frontend/              React and TypeScript: six screens   DONE
 tests/                 cleaning, clean data, constraints, queries and the API   DONE
 docs/                  spec, design, report
 data/raw/              downloaded, not in git
@@ -211,6 +211,8 @@ Run it with `uvicorn backend.app:app --reload`. `http://localhost:8000/docs` lis
 ### 4.3 Frontend screens
 
 Rank, Search, Cities, Compare, Trends and Similar countries. [Spec section 7](spec.md#7-what-the-system-gives-the-user) says what each one shows. We keep the styling simple, because the PDF puts data management above the interface.
+
+The screens are React and TypeScript, built with Vite, in `frontend/src/screens/`, one file per screen. They only show what the API returns; nothing is computed in the browser. Two screens have charts: Trends (a country, its region's average and the region's best, year by year) and Compare (monthly temperature and rain, as two charts, never two scales on one). Every chart has the same numbers as a table under it, and its colours were checked for colour blindness. In the demo, FastAPI serves the built screens, so one command runs everything.
 
 ## 5. Requirements
 
