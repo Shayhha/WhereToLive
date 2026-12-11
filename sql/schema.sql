@@ -93,3 +93,29 @@ CREATE TABLE City (
 CREATE INDEX idx_countryyear_year   ON CountryYear(year);      -- rank countries in one year
 CREATE INDEX idx_climate_month_year ON Climate(month, year);   -- search by climate, such as a mild January
 CREATE INDEX idx_city_rent          ON City(rent_center);      -- cities below a maximum rent
+
+
+-- CountryYear again, with one row per value instead of one column per indicator. A view stores
+-- nothing. It lets one query handle any choice of indicators. Values that are NULL are left out.
+CREATE VIEW YearlyValue AS
+SELECT cy.iso3, cy.year, v.indicator, v.value, v.higher_is_better
+FROM CountryYear cy
+CROSS JOIN LATERAL (VALUES
+  ('happiness',           cy.happiness,           TRUE),
+  ('social_support',      cy.social_support,      TRUE),
+  ('freedom',             cy.freedom,             TRUE),
+  ('corruption',          cy.corruption,          FALSE),
+  ('population',          cy.population,          NULL),   -- shown, but neither high nor low is better
+  ('gdp_per_person',      cy.gdp_per_person,      TRUE),
+  ('unemployment',        cy.unemployment,        FALSE),
+  ('inflation',           cy.inflation,           FALSE),
+  ('life_expectancy',     cy.life_expectancy,     TRUE),
+  ('infant_mortality',    cy.infant_mortality,    FALSE),
+  ('adult_mortality',     cy.adult_mortality,     FALSE),
+  ('physicians',          cy.physicians,          TRUE),
+  ('air_pollution',       cy.air_pollution,       FALSE),
+  ('secondary_enrolment', cy.secondary_enrolment, TRUE),
+  ('homicide_rate',       cy.homicide_rate,       FALSE),
+  ('internet_users',      cy.internet_users,      TRUE)
+) AS v(indicator, value, higher_is_better)
+WHERE v.value IS NOT NULL;

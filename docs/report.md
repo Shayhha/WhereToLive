@@ -7,8 +7,8 @@
 > | 1. Application overview | Planned features only; update when the app exists |
 > | 2. Data sources | Drafted with links; two licenses unclear |
 > | 3. Data management challenges | Written, with numbers from the cleaning pipeline |
-> | 4. Database design | Drafted; ER diagram image to add, index results to measure again |
-> | 5. Representative SQL queries | Not started |
+> | 4. Database design | Drafted; ER diagram image to add |
+> | 5. Representative SQL queries | Written |
 >
 > Remove this box before submission.
 
@@ -101,10 +101,38 @@ Keeping only country-years with a happiness score and all World Bank indicators 
 
 Integrity is enforced with primary and foreign keys, `NOT NULL`, `UNIQUE`, and a `CHECK` on the valid range of every indicator and price. A further `CHECK` prevents survey answers without a happiness score. NULL means that no data exists.
 
-The keys of `CountryYear` and `Climate` start with the country, while ranking and searching read all countries at one time. We therefore added indexes on `CountryYear(year)`, `Climate(month, year)` and `City(rent_center)`. On the trial data the ranking went from 1.6 to 0.9 ms, the climate search from 6.3 to 1.4 ms, and the rent filter from 0.53 to 0.23 ms. An index on `Country(region_id)` was ignored by PostgreSQL, because the table has only 217 rows, so we left it out.
-
-*To update: measure again on the final database.*
+The keys of `CountryYear` and `Climate` start with the country, while ranking and searching read all countries at one time. We therefore added indexes on `CountryYear(year)`, `Climate(month, year)` and `City(rent_center)`. On the final database the climate search went from 7.9 to 2.9 ms, finding similar countries from 2.1 to 1.1 ms, and a search for rents up to $150 from 0.93 to 0.60 ms. The ranking gained little (6.6 to 6.2 ms), because most of its time goes to computing scores. An index on `Country(region_id)` was ignored by PostgreSQL, because the table has only 217 rows, so we left it out.
 
 ## 5. Representative SQL queries
 
-*To add after step 5: the weighted ranking, the climate search, affordable cities, country against region average, and similar countries.*
+**Ranking by the user's priorities.** Each chosen indicator becomes 0–100 points, the share of ranked countries that a country is at least as good as. The score is the weighted average. Shortened here; `YearlyValue` is a view with one row per country, year and indicator.
+
+```sql
+WITH points AS (
+  SELECT iso3, importance,
+         100 * CUME_DIST() OVER (
+           PARTITION BY indicator
+           ORDER BY CASE WHEN higher_is_better THEN value ELSE -value END) AS points
+  FROM YearlyValue JOIN weight USING (indicator) JOIN complete USING (iso3)
+  WHERE year = 2023
+)
+SELECT iso3, SUM(importance * points) / SUM(importance) AS score
+FROM points GROUP BY iso3 ORDER BY score DESC;
+```
+
+With equal importance for happiness, freedom, GDP, life expectancy, homicides and unemployment, 101 countries can be ranked. Kuwait (88.4), Norway (88.3) and the United Arab Emirates (87.0) lead. The other 116 are listed with the indicators they lack.
+
+**Safe countries with a mild, dry January.** Joins four tables and filters groups by their 10-year average. It returns 10 countries, among them Morocco, Oman and Hong Kong.
+
+```sql
+SELECT c.name, r.name, AVG(m.temperature), AVG(m.rainfall)
+FROM Country c
+JOIN Region r       ON r.region_id = c.region_id
+JOIN CountryYear cy ON cy.iso3 = c.iso3 AND cy.year = 2022
+JOIN Climate m      ON m.iso3 = c.iso3 AND m.year BETWEEN 2013 AND 2022
+WHERE cy.homicide_rate <= 2 AND m.month = 1
+GROUP BY c.iso3, r.region_id
+HAVING AVG(m.temperature) BETWEEN 10 AND 20 AND AVG(m.rainfall) <= 60;
+```
+
+**Other queries.** What is left of a salary after rent, utilities and internet in each city; a country next to its region's average, with outer joins that keep missing values; and the five most similar countries, by a self-join on standardised values. We checked every query by computing its answer again in Python.

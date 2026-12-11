@@ -1,6 +1,6 @@
 # WhereToLive: project spec
 
-**Status:** draft for review by both team members. Downloading, cleaning and loading the database work; the queries and the application are not built yet. See also the [design proposal](design.md).
+**Status:** draft for review by both team members. Downloading, cleaning, loading the database and the SQL queries work; the application is not built yet. See also the [design proposal](design.md).
 **Last updated:** 2026-12-10
 
 The cleaning numbers come from `python etl/clean.py` and `python etl/validate.py`. Comparisons with methods we did not choose, the life expectancy check in 4.3, the selection bias figures in 4.6, the climate check in 4.7 and the index timings come from earlier trial runs on the same files.
@@ -171,7 +171,7 @@ The PDF asks for "enough data to demonstrate realistic usage" and gives no numbe
 | `changes.csv` | Every value we repaired, filled or removed, with the original |
 | `summary.json` | All counts, used by the report |
 
-**Tests.** Each cleaning function gets a small test with a case from the real data: "Iran" must not match "Iraq", "Falkland Islands" must not match "Åland Islands", the 3 in 316, **3**, 295 must be flagged, Rwanda's 12.2 must be kept, a free bus ticket must be kept, and a gap with no year within 3 years must stay empty. More tests run the whole pipeline on the real data. They check the counts above, the primary and foreign keys, and a few known values. All 28 tests pass.
+**Tests.** Each cleaning function gets a small test with a case from the real data: "Iran" must not match "Iraq", "Falkland Islands" must not match "Åland Islands", the 3 in 316, **3**, 295 must be flagged, Rwanda's 12.2 must be kept, a free bus ticket must be kept, and a gap with no year within 3 years must stay empty. More tests run the whole pipeline on the real data. They check the counts above, the primary and foreign keys, and a few known values. They all pass.
 
 **How to run it**
 
@@ -462,7 +462,7 @@ One wide table with everything would repeat a country's name, region and yearly 
 
 ### 5.4 Schema
 
-The file to run is [sql/schema.sql](../sql/schema.sql), which also creates the indexes from section 6.
+The file to run is [sql/schema.sql](../sql/schema.sql), which also creates the indexes from section 6 and the view from section 7.6.
 
 ```sql
 CREATE TABLE Region (
@@ -543,7 +543,7 @@ Enrolment has no upper limit, since gross rates can pass 100%. A ticket may cost
 - **`Climate` refers to `Country`, not `CountryYear`.** Taiwan has climate for all 35 years but yearly data for only 16.
 - **`city_id` as the key.** `(iso3, name)` also identifies a city and stays `UNIQUE`, but a short number is easier to use in links.
 - **No many-to-many relationship.** HikeSmart has one between trails and attractions. Our data does not need one, so we do not invent it.
-- **Cleaning records stay outside the database**, in `data/clean/`. The tables describe the world, not our process. The cost is that the application cannot mark individual estimated values.
+- **Cleaning records stay outside the database**, in `data/clean/`. The tables describe the world, not our process. The application reads `changes.csv` to mark estimated values.
 - **Delete rules.** Deleting a country removes its yearly data, climate and cities. Deleting a region that still has countries is refused.
 
 ## 6. Indexes
@@ -554,16 +554,22 @@ CREATE INDEX idx_climate_month_year ON Climate(month, year);
 CREATE INDEX idx_city_rent          ON City(rent_center);
 ```
 
-The primary keys of `CountryYear` and `Climate` start with `iso3`, so they suit questions about one country. The first two indexes serve questions about all countries at one time. Measured on the trial data, median of 15 runs:
+The primary keys of `CountryYear` and `Climate` start with `iso3`, so they suit questions about one country. The indexes serve questions about all countries or cities at one time. Measured on the final database with the queries of the application, median of 25 runs:
 
 | Query | Without | With | Index used |
 |---|---|---|---|
-| Rank countries on 6 indicators for one year | 1.6 ms | **0.9 ms** | `CountryYear(year)` |
-| Countries with a mild, dry January over 10 years | 6.3 ms | **1.4 ms** | `Climate(month, year)` |
-| Cities with rent below $150 | 0.53 ms | **0.23 ms** | `City(rent_center)` |
-| One country's average climate per month | 4.7 ms | **0.08 ms** | primary key of `Climate` |
+| Countries with a mild, dry January over 10 years | 7.9 ms | **2.9 ms** | `Climate(month, year)` |
+| Similar countries in one year | 2.1 ms | **1.1 ms** | `CountryYear(year)` |
+| Rank countries on 6 indicators for one year | 6.6 ms | **6.2 ms** | `CountryYear(year)` |
+| Cities with rent up to $150 | 0.93 ms | **0.60 ms** | `City(rent_center)` |
+| Cities with rent up to $800 | 1.0 ms | 1.0 ms | none |
 
-`Climate` shows the clearest gain, because it is the largest table. We will measure again on the final database. We do not index `Country(region_id)`: in an earlier test PostgreSQL ignored it, because the table has only 217 rows.
+- **`Climate` gains the most**, because it is the largest table.
+- **The ranking gains little.** Finding the rows of one year is a small part of its work; most time goes to computing points and scores.
+- **The rent index helps only for low limits.** $800 covers most cities, so reading the whole table is as fast, and PostgreSQL correctly ignores the index.
+- **No index on `Country(region_id)`.** In an earlier test PostgreSQL ignored it, because the table has only 217 rows.
+
+**A type mismatch can disable an index.** Our first version of `compare_climate.sql` compared `iso3`, which is `CHAR(3)`, with a list of `TEXT`. PostgreSQL then could not use the primary key of `Climate`. Casting the list to `CHAR(3)` took the query from 5.9 to 0.26 ms.
 
 ## 7. What the system gives the user
 
@@ -632,6 +638,26 @@ Scored countries are not surveyed every year, so 138 of the 164 have a score in 
 
 Euclidean distance over standardised GDP, life expectancy, unemployment and internet use, so no unit dominates.
 
+### 7.6 The queries
+
+Each file in [sql/queries/](../sql/queries) is one query, with its parameters explained at the top.
+
+| File | Screen | What it uses |
+|---|---|---|
+| `rank.sql` | Rank | `GROUP BY` and `HAVING`, `CUME_DIST()` and `RANK()` window functions, weighted average |
+| `not_ranked.sql` | Rank | `CROSS JOIN`, `NOT EXISTS` |
+| `search.sql` | Search | Join of four tables, `GROUP BY`, `HAVING` on the 10-year climate |
+| `cities.sql` | Cities | Join, calculation, `NULLS LAST` |
+| `compare.sql`, `compare_climate.sql` | Compare | Outer joins that keep missing values, averages per region |
+| `trends.sql` | Trends | Subquery, `FILTER` |
+| `similar.sql` | Similar countries | Self-join, standardising and Euclidean distance |
+
+**The view `YearlyValue`** shows `CountryYear` with one row per value instead of one column per indicator. The user chooses the indicators, so without it the ranking would need SQL text built in Python. The view stores nothing, and the table keeps its named columns and constraints.
+
+**Try them:** `python sql/demo.py` runs all queries with example values, and `python sql/demo.py --plan rank` also shows how PostgreSQL runs one.
+
+**How we know they are right:** `tests/test_queries.py` computes the answers again with pandas and compares. It also checks that a region filter does not change the world ranks, and that all 217 countries are either ranked or listed as not ranked.
+
 ## 8. Technology
 
 - **Database:** PostgreSQL 18.
@@ -663,9 +689,9 @@ After each step we update [report.md](report.md) in the same commit.
 | Step | Output | Report section |
 |---|---|---|
 | 1. Datasets and cleaning plan (done) | This spec | Data sources, challenges (drafted) |
-| 2. Schema (written, to be confirmed) | `sql/schema.sql` | Database design |
+| 2. Schema (done) | `sql/schema.sql` | Database design |
 | 3. Cleaning pipeline (done) | Download script, cleaning code, log, tests | Challenges: final numbers |
-| 4. Load and index | Filled database, `EXPLAIN` results | Design: indexes |
-| 5. Queries and backend | SQL files, API | Representative queries |
+| 4. Load and index (done) | Filled database, `EXPLAIN` results | Design: indexes |
+| 5. Queries (done) and backend | SQL files, API | Representative queries |
 | 6. Frontend | The six screens | Application overview, screenshot |
 | 7. Final pass | Report as a PDF of 5 pages or fewer, demo rehearsal | All |

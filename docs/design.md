@@ -134,7 +134,7 @@ Of the 294,862 values, 288,066 are original, 450 are repaired and 6,346 are esti
 
 We ran the schema from the spec in a temporary PostgreSQL 18 with all the trial data. All 103,791 rows loaded, and the database rejected all eight bad changes we tried: a duplicate country-year, an unknown country, a negative GDP, month 13, a duplicate city, a rent of 0, a survey answer without a happiness score, and deleting a region in use.
 
-Indexes cut the ranking from 1.6 to 0.9 ms, the climate search from 6.3 to 1.4 ms, and the rent filter from 0.53 to 0.23 ms. Details are in [spec section 6](spec.md#6-indexes).
+On the final database, indexes cut the climate search from 7.9 to 2.9 ms, similar countries from 2.1 to 1.1 ms, and a search for low rents from 0.93 to 0.60 ms. Details are in [spec section 6](spec.md#6-indexes).
 
 ## 4. Components to build
 
@@ -153,8 +153,9 @@ etl/
   validate.py          compare repairs with official WHO data   DONE
   load.py              create the tables and load the clean data   DONE
 sql/
-  schema.sql           tables, constraints and the three indexes   DONE
-  queries/             one file per query used by the application
+  schema.sql           tables, constraints, the three indexes and one view   DONE
+  queries/             one file per query used by the application   DONE
+  demo.py              run the queries with example values   DONE
 backend/               FastAPI: one endpoint per screen
 frontend/              React and TypeScript: six screens
 tests/                 cleaning functions, constraints, ranking
@@ -208,10 +209,10 @@ Rank, Search, Cities, Compare, Trends and Similar countries. [Spec section 7](sp
 | 2 | At least one non-trivial data challenge | Four: integration, entity resolution, inconsistent values, missing values | Cleaning done |
 | 3 | Relational schema with primary keys, foreign keys, constraints | 5 tables in BCNF | Designed and tested |
 | 3 | Rationale for major design decisions | Section 3 here, spec section 5 | Written |
-| 4 | Implementation in a relational DBMS | PostgreSQL 18 | Not started |
-| 4 | Enough data for realistic usage | About 104,000 rows with 295,000 values | Clean data ready |
-| 4 | Indexes where beneficial | Three indexes, each kept because it was measured | Tested |
-| 5 | Meaningful SQL | Ranking, climate search, affordable cities, regional averages, similarity | First three tested |
+| 4 | Implementation in a relational DBMS | PostgreSQL 18 | Done |
+| 4 | Enough data for realistic usage | About 104,000 rows with 295,000 values | Loaded |
+| 4 | Indexes where beneficial | Three indexes, each kept because it was measured | Done |
+| 5 | Meaningful SQL | Ranking, climate search, affordable cities, regional averages, similarity | Done |
 | 6 | A simple application | Six screens | Not started |
 | D1 | Report of up to 5 pages with 5 required parts | [report.md](report.md) | Drafting in parallel |
 | D2 | GitHub repository | This repository | Done |
@@ -235,6 +236,6 @@ A step is finished only when its report section is updated in the same commit.
 
 ## 7. Still open
 
-- [ ] Both members approve this proposal.
+- [x] Both members approve the tables.
 - [ ] Two licenses are unclear: the Kaggle WHO file, and the city prices, which were scraped from Numbeo. See [spec section 3](spec.md#3-datasets).
 - [ ] Due date: the PDF says "TBA".

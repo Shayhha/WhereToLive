@@ -54,6 +54,7 @@ def copy_file(connection, table, path):
 
 def load(connection):
     """Rebuild the tables. Returns {table: number of rows}."""
+    connection.execute("DROP VIEW IF EXISTS YearlyValue")  # it depends on the tables
     for table in reversed(TABLES):
         connection.execute(sql.SQL("DROP TABLE IF EXISTS {}").format(sql.Identifier(table)))
     connection.execute(SCHEMA.read_text("utf-8"))

@@ -4,10 +4,11 @@
 
 The project is a database application built on real-world public data. The focus is on **data cleaning and integration**, a **valid relational schema** (primary keys, foreign keys, constraints, normal forms), **indexes** and **meaningful SQL**. The UI is kept simple.
 
-**Status:** we chose 🌍 **WhereToLive**, an application that helps decide where to live, using country, climate and city data. Downloading, cleaning and loading the data into PostgreSQL work. The SQL queries and the application are not built yet.
+**Status:** we chose 🌍 **WhereToLive**, an application that helps decide where to live, using country, climate and city data. Downloading, cleaning, loading the data into PostgreSQL and the SQL queries work. The application is not built yet.
 
 - [docs/design.md](docs/design.md): **start here.** What each table means, the parts to build, and how we satisfy the requirements
-- [sql/schema.sql](sql/schema.sql): the 5 database tables, ready for review
+- [sql/schema.sql](sql/schema.sql): the 5 database tables, and one view
+- [sql/queries](sql/queries): the SQL behind every screen
 - [docs/cleaning_rules.md](docs/cleaning_rules.md): every cleaning rule, why we chose it and where the code is
 - [docs/spec.md](docs/spec.md): datasets, every cleaning decision with its evidence, SQL schema and ranking formula
 - [docs/report.md](docs/report.md): the course report, updated after each step
@@ -73,7 +74,7 @@ python etl/load.py
 
 `load.py` creates the database `wheretolive` and should report 103,791 rows. Running it again rebuilds the 5 tables from the clean files.
 
-To check the cleaning, run `python etl/validate.py` and `python -m pytest`.
+To see the queries at work, run `python sql/demo.py`. To check the cleaning and the queries, run `python etl/validate.py` and `python -m pytest`.
 
 `download.py` fetches all datasets into `data/raw/` (about 32 MB) and needs no Kaggle account. `clean.py` writes one CSV per table into `data/clean/`, plus a list of every change. `validate.py` measures how accurate the cleaning is.
 
@@ -88,5 +89,6 @@ PostgreSQL 18 · Python (pandas) for cleaning · FastAPI backend with handwritte
 - [x] Write and test the cleaning pipeline
 - [x] Write the database tables
 - [x] Write and test the script that loads the database
-- [ ] Both team members review the design and the tables
+- [x] Review the design and the tables
+- [x] Write and test the SQL queries
 - [ ] Follow the [work order](docs/spec.md#10-work-order)
