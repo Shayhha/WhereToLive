@@ -118,8 +118,8 @@ def test_real_outliers_are_kept():
     assert not errors.flag_yearly(rwanda).any()
 
 
-def city_prices(prices, field="rent_center", iso3="IRN"):
-    return pd.DataFrame({"iso3": iso3, field: prices})
+def city_prices(prices, field="rent_center", iso3="IRN", enough_data=False):
+    return pd.DataFrame({"iso3": iso3, field: prices, "enough_data": enough_data})
 
 
 def test_impossible_prices_are_flagged_but_free_tickets_are_not():
@@ -140,6 +140,14 @@ def test_country_with_one_city_is_compared_with_the_world():
         ignore_index=True,
     )
     assert errors.flag_prices(cities, ["internet"])["internet"].tolist() == [False] * 6 + [True]
+
+
+def test_prices_with_enough_reports_are_trusted():
+    prices = [34.0] * 6 + [715.63]
+    few = city_prices(prices, "internet", "AFG")
+    assert errors.flag_prices(few, ["internet"])["internet"].tolist() == [False] * 6 + [True]
+    many = city_prices(prices, "internet", "AFG", enough_data=True)
+    assert not errors.flag_prices(many, ["internet"]).any(axis=None)
 
 
 # --- imputation

@@ -6,8 +6,11 @@ and a $0 ticket is free public transport, so each rule covers only fields where 
 
 import pandas as pd
 
-# [E2] Checked by hand: this value breaks sharply from the years around it.
-WRONG_BY_HAND = {("ITA", 2002, "physicians")}  # 9.34, between years near 3.5
+# [E2] Checked by hand: these values break sharply from the years around them.
+WRONG_BY_HAND = {
+    ("ITA", 2002, "physicians"),  # 9.34, between 3.49 and 3.60
+    ("ATG", 1993, "physicians"),  # 3.03, between 0.92 and 0.76
+}
 
 # [E3] City prices: a country needs this many cities before we trust its median.
 MIN_CITIES = 5
@@ -31,6 +34,7 @@ def flag_prices(cities, fields):
 
     [E3] Compare with the country's median price (more than 10 times off), or with the world
     median when the country has too few cities (20 times above or 50 times below).
+    A city where enough people reported prices is trusted, so it is never flagged.
     """
     flags = pd.DataFrame(False, index=cities.index, columns=list(fields))
     for field in fields:
@@ -42,4 +46,4 @@ def flag_prices(cities, fields):
         flags[field] = (enough & ((to_country > 10) | (to_country < 1 / 10))) | (
             ~enough & ((to_world > 20) | (to_world < 1 / 50))
         )
-    return flags
+    return flags.mul(~cities["enough_data"], axis=0)

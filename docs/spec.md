@@ -91,7 +91,7 @@ The yearly happiness reports (dataset 5) do not measure the same thing as the hi
 - **Years: 1990–2024.** Each indicator covers the years its source provides. 2025 is left out because it is incomplete.
 - **Yearly indicators: 16.** We had 26 and removed the 10 that were weakest or least useful: generosity, Gini, health spending, clean water, sanitation, schooling, education spending, tertiary enrolment, women in parliament and electricity.
 - **Cities: 4,841** in 203 countries, with prices from 2022.
-- **Size: 103,791 rows in 5 tables, holding 294,861 values.** 288,066 values are original, 449 repaired and 6,346 imputed.
+- **Size: 103,791 rows in 5 tables, holding 294,862 values.** 288,066 values are original, 450 repaired and 6,346 imputed.
 
 | Table | Rows |
 |---|---|
@@ -143,12 +143,12 @@ The PDF asks for "enough data to demonstrate realistic usage" and gives no numbe
 |---|---|---|---|
 | 1. Happiness history | Not UTF-8, country names only, 4 Somaliland rows, a few missing answers | Read as Latin-1, match names, remove Somaliland, fill 101 answers | 2,363 → 2,359 |
 | 2. WHO (Kaggle) | Country names only, spaces in column names, 479 values with lost digits, unreliable columns | Keep only adult mortality, match names, repair 448 values, empty 31 | 2,928 with a value → 2,897 |
-| 3. World Bank | One column per year, 4 header lines, 49 groups such as "Arab World", gaps, one wrong value | Turn years into rows, remove groups, keep 1990–2024, fill 5,925 gaps, repair 1 value | 7,560 country-years → 7,560 |
+| 3. World Bank | One column per year, 4 header lines, 49 groups such as "Arab World", gaps, two wrong values | Turn years into rows, remove groups, keep 1990–2024, fill 5,925 gaps, repair 2 values | 7,560 country-years → 7,560 |
 | 4. ISO list | Kosovo missing, Taiwan without a region, Namibia's code `NA` read as missing | Add Kosovo, set Taiwan's region, turn off the `NA` rule | 249 → 217 countries with data |
 | 5. Happiness 2015–2019 | A different column name for the country in some years | Read names only | not loaded |
 | 6. Official WHO | None | Compare with our repairs | not loaded |
 | 7. Climate | Nested JSON, Kosovo as `KSV`, 29 places outside our countries | Turn into rows, change the code, remove the 29, keep 1990–2024 | 91,140 → 91,140 for our countries |
-| 8. City prices | Country names only, "nan" text, 6 impossible prices, gaps, marks in 16 city names | Match names, empty 6 prices, fill 320 rents, fix names, remove cities with no price | 4,956 → 4,841 |
+| 8. City prices | Country names only, "nan" text, 5 impossible prices, gaps, marks in 16 city names | Match names, empty 5 prices, fill 320 rents, fix names, remove cities with no price | 4,956 → 4,841 |
 
 **The steps, in order.** The order matters. Names come first because everything else needs the country code, and errors come before gaps so that a wrong value is never used to fill another.
 
@@ -158,8 +158,8 @@ The PDF asks for "enough data to demonstrate realistic usage" and gives no numbe
 | 2. Names | `names.py`, `similarity.py`, `aliases.csv` | Gives every row an ISO code | Entity resolution | 260 names: 198 + 16 + 7 + 31 + 4 matched, 4 excluded |
 | 3. Consistency | `consistency.py` | Removes rows that are not our countries, and keeps one source per value | Inclusion and functional dependencies, deletion repair | Every code exists in `Country`, and no key appears twice |
 | 4. Errors | `errors.py` | Finds wrong values and empties them | Outliers, update repair | 486 flagged |
-| 5. Gaps | `impute.py` | Fills gaps and emptied values where this is accurate enough | Missing values, KNN | 449 repaired and 6,346 filled |
-| 6. Write | `clean.py` | Runs steps 1–5 and writes one CSV per table, plus the logs | | 103,791 rows and 294,861 values |
+| 5. Gaps | `impute.py` | Fills gaps and emptied values where this is accurate enough | Missing values, KNN | 450 repaired and 6,346 filled |
+| 6. Write | `clean.py` | Runs steps 1–5 and writes one CSV per table, plus the logs | | 103,791 rows and 294,862 values |
 | 7. Check | `validate.py` | Compares the repairs with the official WHO data | | Average error falls from 179.1 to 30.8 |
 
 **The output**, in `data/clean/`:
@@ -171,7 +171,7 @@ The PDF asks for "enough data to demonstrate realistic usage" and gives no numbe
 | `changes.csv` | Every value we repaired, filled or removed, with the original |
 | `summary.json` | All counts, used by the report |
 
-**Tests.** Each cleaning function gets a small test with a case from the real data: "Iran" must not match "Iraq", "Falkland Islands" must not match "Åland Islands", the 3 in 316, **3**, 295 must be flagged, Rwanda's 12.2 must be kept, a free bus ticket must be kept, and a gap with no year within 3 years must stay empty. More tests run the whole pipeline on the real data. They check the counts above, the primary and foreign keys, and a few known values. All 27 tests pass.
+**Tests.** Each cleaning function gets a small test with a case from the real data: "Iran" must not match "Iraq", "Falkland Islands" must not match "Åland Islands", the 3 in 316, **3**, 295 must be flagged, Rwanda's 12.2 must be kept, a free bus ticket must be kept, and a gap with no year within 3 years must stay empty. More tests run the whole pipeline on the real data. They check the counts above, the primary and foreign keys, and a few known values. All 28 tests pass.
 
 **How to run it**
 
@@ -184,7 +184,7 @@ python etl/load.py
 python -m pytest
 ```
 
-`clean.py` prints a fingerprint of the clean data, currently `bc3c3768e760`, so two computers can check that they have the same tables. `load.py` creates the tables and loads them in one transaction: if a row breaks a constraint, the database stays as it was.
+`clean.py` prints a fingerprint of the clean data, currently `aa8899778fea`, so two computers can check that they have the same tables. `load.py` creates the tables and loads them in one transaction: if a row breaks a constraint, the database stays as it was.
 
 Cleaning takes about 4 seconds. If a source changes, or a new country name appears, the pipeline stops and says what to fix instead of dropping rows silently.
 
@@ -239,7 +239,7 @@ Cleaning takes about 4 seconds. If a source changes, or a new country name appea
 
 **Detection rules**
 - Adult mortality: flag a value below one third of that country's median.
-- Physicians: one value flagged by hand. Italy 2002 reads 9.34, between years near 3.5. We have no reference data for it, so this is our judgement.
+- Physicians: two values flagged by hand. Italy 2002 reads 9.34, between 3.49 and 3.60. Antigua and Barbuda 1993 reads 3.03, between 0.92 and 0.76. We have no reference data for them, so this is our judgement. Guatemala 1990 also jumps, to 0.78 between 0.26 and 0.25, but we keep it because its later values are near 0.9.
 - City prices above 0: flag a value more than 10 times above or below the country's median price. If the country has fewer than 5 cities with that price, flag it when it is more than 20 times above, or 50 times below, the world median.
 
 **Decision.** Update-based repair. A flagged value is treated as missing, then filled with the method in 4.5. The original value is recorded in `data/clean/changes.csv`. If it cannot be filled reliably, we delete the value.
@@ -247,22 +247,25 @@ Cleaning takes about 4 seconds. If a source changes, or a new country name appea
 | Field | Flagged | Repaired | Left empty |
 |---|---|---|---|
 | Adult mortality | 479 | 448 | 31 |
-| Physicians | 1 | 1 | 0 |
-| City prices | 6 | 0 | 6 |
-| **Total** | **486** | **449** | **37** |
+| Physicians | 2 | 2 | 0 |
+| City prices | 5 | 0 | 5 |
+| **Total** | **486** | **450** | **36** |
 
-The six city prices are:
+The five city prices are:
 
 | City | Price | Reported | Typical |
 |---|---|---|---|
 | Honiara, Solomon Islands | Internet | $485,992 | $34 (world) |
-| Kabul, Afghanistan | Internet | $716 | $34 (world) |
 | Kermanshah, Iran | Rent in the centre | $12,609 | $356 (country) |
 | Kermanshah, Iran | Rent outside | $8,989 | $246 (country) |
 | Varadero, Cuba | Salary | $1,000 | $30 (country) |
 | Bamenda, Cameroon | Transport ticket | $6.43 | $0.40 (country) |
 
-We cannot check these six against another source.
+We cannot check these five against another source.
+
+**Enough reports.** We never flag a city that the source marks as having enough contributors. This keeps internet in Kabul at $716, which is 21 times the world median. Other Afghan cities also report high prices ($113 and $226), so it may well be real.
+
+**Why 10 times?** A limit of 7 would remove 7 more prices, some of which may be real. A limit of 15 would miss one that looks wrong.
 
 **Evidence.** We compared three adult mortality rules with the official WHO data:
 
@@ -324,14 +327,14 @@ Real gaps often last several years, so we repeated the test while hiding 3-year 
 | Inflation | 6,024 | 0 | 0 | 1,571 | not imputed | |
 | Life expectancy | 7,560 | 0 | 0 | 35 | no gaps in range | |
 | Infant mortality | 6,860 | 0 | 0 | 735 | no gaps in range | |
-| Physicians | 3,875 | 1 | 2,351 | 1,151 | 0.115 | 1.30 |
+| Physicians | 3,874 | 2 | 2,351 | 1,151 | 0.120 | 1.33 |
 | Adult mortality | 2,449 | 448 | 0 | 575 | 8.9 | 93.7 |
 | Secondary enrolment | 4,395 | 0 | 1,533 | 1,667 | 3.2 | 25.5 |
 | Homicides | 4,061 | 0 | 1,101 | 2,216 | 1.32 | 7.5 |
 | Internet users | 6,214 | 0 | 885 | 496 | 2.93 | 28.0 |
 | Air pollution | 6,800 | 0 | 0 | 578 | no gaps in range | |
 | Population | 7,560 | 0 | 0 | 35 | no gaps in range | |
-| **Total: 84,642** | **78,167** | **449** | **6,026** | | | |
+| **Total: 84,642** | **78,166** | **450** | **6,026** | | | |
 
 "No gaps in range" means no missing value had a real one within 3 years. Physicians has the largest imputed share, at 38%.
 

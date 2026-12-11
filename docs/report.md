@@ -33,7 +33,7 @@ The user sets the importance of each indicator from 0 to 5. Each value becomes 0
 | [World Happiness Report 2015–2019](https://www.kaggle.com/datasets/unsdsn/world-happiness) (Kaggle) | Additional country-name spellings | 5 files |
 | [WHO Global Health Observatory](https://www.who.int/data/gho) (official API) | Checking our repairs only | 4,440 rows per indicator |
 
-The integrated database has 103,791 rows in five tables. They hold 294,861 values: 288,066 original, 449 repaired and 6,346 imputed.
+The integrated database has 103,791 rows in five tables. They hold 294,862 values: 288,066 original, 450 repaired and 6,346 imputed.
 
 The yearly happiness reports publish three-year averages, while the history file holds single-year scores. We confirmed this by recomputing the averages, and used the yearly files for names only.
 
@@ -59,7 +59,7 @@ String similarity alone was unsafe. "Iran" is one edit from "Iraq", and Jaccard 
 
 - **Inclusion dependency.** The World Bank files mix countries with 49 groups such as "Arab World". These violate the inclusion dependency from each data table to `Country[iso3]` and were deleted.
 - **Functional dependency.** `country, year → life expectancy` is violated between sources: WHO and World Bank values differ by more than 3 years in 420 of 2,928 pairs. We kept the World Bank value, which is closer to the official WHO figures (average difference 1.24 years, against 1.82).
-- **Erroneous values.** Some adult mortality values have lost digits, for example 316, 3, 295 in consecutive years. We flagged values below a third of the country's median. For city prices we flagged values more than 10 times away from the country's median, with a wider limit for countries with few cities. This caught internet for $485,992 a month. Of 486 flagged values, 449 were repaired by update, keeping the original. The other 37 could not be filled reliably and were left empty.
+- **Erroneous values.** Some adult mortality values have lost digits, for example 316, 3, 295 in consecutive years. We flagged values below a third of the country's median. For city prices we flagged values more than 10 times away from the country's median, with a wider limit for countries with few cities, but never in a city with enough reports. Two values for doctors per 1,000 people were flagged by hand. This caught internet for $485,992 a month. Of 486 flagged values, 450 were repaired by update, keeping the original. The other 36 could not be filled reliably and were left empty.
 
 We checked the adult mortality rule against official WHO data. Every flagged value was wrong by more than 50%. The 448 repaired values went from an average error of 179.1 to 30.8. The rule misses 93 wrong values, which remain in the database.
 

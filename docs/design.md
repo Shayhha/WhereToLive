@@ -15,7 +15,7 @@ We follow the lecturer's sample project, HikeSmart: five tables, and each one is
 | `CountryYear` | One country in one year: happiness, economy, health, society | 7,576 |
 | `Climate` | One country in one month: temperature and rain | 91,140 |
 | `City` | One city: rent, salary and prices | 4,841 |
-| **Total** | 294,861 values | **103,791** |
+| **Total** | 294,862 values | **103,791** |
 
 ```mermaid
 erDiagram
@@ -74,7 +74,7 @@ The primary key is `(iso3, year)`: a country has one row per year.
 | `life_expectancy` | | Years at birth | WB `SP.DYN.LE00.IN` | 100% |
 | `infant_mortality` | | Deaths per 1,000 births | WB `SP.DYN.IMRT.IN` | 91% |
 | `adult_mortality` | | Deaths between 15 and 60, per 1,000 people | WHO `Adult Mortality` | 38% |
-| `physicians` | | Per 1,000 people | WB `SH.MED.PHYS.ZS` | 82% |
+| `physicians` | | Doctors per 1,000 people | WB `SH.MED.PHYS.ZS` | 82% |
 | `air_pollution` | | Fine particles (PM2.5) in the air | WB `EN.ATM.PM25.MC.M3` | 90% |
 | `secondary_enrolment` | | Pupils as % of the age group; can pass 100 | WB `SE.SEC.ENRR` | 78% |
 | `homicide_rate` | | Per 100,000 people | WB `VC.IHR.PSRC.P5` | 68% |
@@ -120,7 +120,7 @@ The primary key is `(iso3, year, month)`: a country has one row per month.
 | Climate, our countries, 1990–2024 | 91,140 | 91,140 |
 | City prices | 4,956 | 4,841. 11 are outside our countries and 104 have none of our prices |
 
-Of the 294,861 values, 288,066 are original, 449 are repaired and 6,346 are estimated.
+Of the 294,862 values, 288,066 are original, 450 are repaired and 6,346 are estimated.
 
 ## 3. Why these five tables
 

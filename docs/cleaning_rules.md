@@ -15,15 +15,15 @@ python etl/validate.py     measure how accurate the result is
 python etl/load.py         create the tables and load them
 ```
 
-`clean.py` prints a fingerprint. It must be **`bc3c3768e760`** on both our computers. If it is not, a source was updated or a rule was changed.
+`clean.py` prints a fingerprint. It must be **`aa8899778fea`** on both our computers. If it is not, a source was updated or a rule was changed.
 
 ## What the cleaning changes
 
 | | Count |
 |---|---|
 | Original values kept | 288,066 |
-| Wrong values repaired | 449 |
-| Wrong values left empty | 37 |
+| Wrong values repaired | 450 |
+| Wrong values left empty | 36 |
 | Missing values filled | 6,346 |
 | Rows written | 103,791 |
 
@@ -56,7 +56,7 @@ The sources spell country names in 260 ways. Each method only sees the names tha
 | N3 | Match after sorting the words. | 7 | "Republic of Korea" and "Korea, Republic of" have the same words. |
 | N4 | Match from a list we wrote by hand. | 31 | "Ivory Coast" and "Laos" look nothing like their ISO names. This takes knowledge, not similarity. |
 | N5 | Match by 3-gram Jaccard similarity of at least 0.45. | 4 | Finds close names, such as "United States". It runs after the list because alone it matches "Falkland Islands" to "Åland Islands" (0.62). |
-| N6 | Remove Northern Cyprus and Somaliland. | 4 | They have no ISO code, so no country row could hold them. |
+| N6 | Remove Northern Cyprus and Somaliland. | 4 | They have no ISO code, so no country row could hold them. We lose only 4 survey rows. We do not add them to Somalia or Cyprus, because the surveys were separate. |
 | N7 | Stop the run if a name is still unmatched. | 0 | A new spelling must be added to the list by a person. Otherwise its data would disappear silently. |
 | N8 | Remove the stray `` ` `` from city names. | 16 cities | It is a typing mark in the source: "`Ajman" is Ajman. |
 
@@ -68,7 +68,7 @@ Code: [consistency.py](../etl/cleaning/consistency.py)
 
 | ID | Rule | Effect | Why |
 |---|---|---|---|
-| C1 | Add Kosovo, and give Taiwan a name and region. Change the climate code `KSV` to `XKX`. | 2 countries | Both have data, but the ISO list lacks Kosovo and gives Taiwan no region. |
+| C1 | Add Kosovo, and give Taiwan a name and region. Change the climate code `KSV` to `XKX`. | 2 countries | Both have data, but the ISO list lacks Kosovo and gives Taiwan no region. This only groups them in the application and is not a political statement. |
 | C2 | Keep only countries with at least one yearly value. | 217 countries | A country without data gives the user nothing. |
 | C3 | Delete rows whose code is not one of our countries. | 49 World Bank groups, 29 climate places, 11 cities | Inclusion dependency: the foreign key needs an existing country. "Arab World" is not a country, so there is nothing to repair. |
 | C4 | Keep the years 1990–2024. | | Recent enough to be useful, and 2025 is incomplete. |
@@ -82,11 +82,11 @@ Code: [errors.py](../etl/cleaning/errors.py)
 | ID | Rule | Flagged | Why |
 |---|---|---|---|
 | E1 | Adult mortality is wrong when it is below a third of the country's median. | 479 | The file lost digits: Afghanistan reads 316, **3**, 295. All 479 were wrong according to the official WHO data, and the rule found 84% of the wrong values. Two other rules we tested were worse. |
-| E2 | Physicians in Italy in 2002 is wrong. Flagged by hand. | 1 | It reads 9.34 between years near 3.5. This is our judgement, because we have no second source for it. |
-| E3 | A city price is wrong when it is more than 10 times above or below the country's median. With fewer than 5 cities, compare with the world median: 20 times above or 50 times below. | 6 | Catches internet for $485,992 a month in Honiara. We use 10 times because rent in Mumbai is really 5 times the Indian median. |
+| E2 | Doctors per 1,000 people (`physicians`) is wrong for Italy in 2002 and for Antigua and Barbuda in 1993. Flagged by hand. | 2 | Italy reads 9.34 between 3.49 and 3.60, and Antigua 3.03 between 0.92 and 0.76. This is our judgement, because we have no second source. Guatemala in 1990 also jumps (0.78 between 0.26 and 0.25), but we keep it because its later values are near 0.9. |
+| E3 | A city price is wrong when it is more than 10 times above or below the country's median. With fewer than 5 cities, compare with the world median: 20 times above or 50 times below. Never flag a city that the source marks as having enough reports. | 5 | Catches internet for $485,992 a month in Honiara. We use 10 times because rent in Mumbai is really 5 times the Indian median, and a limit of 7 would remove 7 more prices that may be real. Internet in Kabul ($716) is kept: enough people reported it, and other Afghan cities pay up to $226. |
 | E4 | A price of 0 is never flagged. | 46 tickets kept | Some places have free public transport, such as Luxembourg. |
 | E5 | No outlier rule for the other fields. | | Their extremes are real. Life expectancy of 12.2 in Rwanda in 1994 is the genocide. |
-| E6 | Empty a wrong value, then try to fill it with the rules below. | 449 filled, 37 left empty | Update repair. It stays empty when we cannot estimate it reliably. |
+| E6 | Empty a wrong value, then try to fill it with the rules below. | 450 filled, 36 left empty | Update repair. It stays empty when we cannot estimate it reliably. |
 
 **Known limit:** E1 misses 93 wrong values. We do not fix them with the official data, because we use that data to check ourselves.
 
@@ -96,7 +96,7 @@ Code: [impute.py](../etl/cleaning/impute.py)
 
 | ID | Rule | Filled | Why |
 |---|---|---|---|
-| G1 | Fill a yearly gap with the average of the same country's 3 nearest years, at most 3 years away. | 6,026 | A country changes slowly, so its nearest years are the best neighbours. For internet users the error was 1.9 points, against 28.7 for the overall mean. |
+| G1 | Fill a yearly gap with the average of the same country's 3 nearest years, at most 3 years away. The application marks these values as estimates. | 6,026 | A country changes slowly, so its nearest years are the best neighbours. For internet users the error was 1.9 points, against 28.7 for the overall mean. |
 | G2 | Use only original values as neighbours. | | An estimate built on estimates would drift from the truth. |
 | G3 | Never fill happiness or inflation. | | Happiness is what users compare, so it must be a real survey result. For inflation, the KNN error is 70% of the error of the overall mean, which is too weak. |
 | G4 | Fill social support, freedom and corruption only in a year with a survey. | 101 | We complete a survey that took place. We do not invent one. |

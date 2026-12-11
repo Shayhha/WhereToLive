@@ -28,8 +28,8 @@ def test_row_and_value_counts(result):
         "climate": 91140,
         "city": 4841,
     }
-    assert summary["total_values"] == 294861
-    assert summary["changes"] == {"filled": 6346, "repaired": 449, "removed": 37}
+    assert summary["total_values"] == 294862
+    assert summary["changes"] == {"filled": 6346, "repaired": 450, "removed": 36}
 
 
 def test_primary_keys(result):
@@ -60,7 +60,9 @@ def test_known_values(result):
     years = tables["country_year"].set_index(["iso3", "year"])
     assert years.at[("RWA", 1994), "life_expectancy"] < 13  # real, must survive
     assert years.at[("ITA", 2002), "physicians"] < 4  # was 9.34
+    assert years.at[("ATG", 1993), "physicians"] < 1.2  # was 3.03
     assert years.loc["NAM"].shape[0] == 35  # Namibia's code "NA" is not a missing value
     cities = tables["city"].set_index(["iso3", "name"])
     assert ("SLB", "Honiara") in cities.index and cities["internet"].max() < 1000
+    assert cities.at[("AFG", "Kabul"), "internet"] == 715.63  # high, but enough people reported it
     assert (cities.loc["LUX", "transport_ticket"] == 0).any()  # free transport is kept

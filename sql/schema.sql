@@ -44,7 +44,7 @@ CREATE TABLE CountryYear (
   life_expectancy      NUMERIC  CHECK (life_expectancy BETWEEN 10 AND 100),   -- years
   infant_mortality     NUMERIC  CHECK (infant_mortality BETWEEN 0 AND 1000),  -- per 1,000 births
   adult_mortality      NUMERIC  CHECK (adult_mortality BETWEEN 0 AND 1000),   -- per 1,000 people
-  physicians           NUMERIC  CHECK (physicians >= 0),                      -- per 1,000 people
+  physicians           NUMERIC  CHECK (physicians >= 0),                      -- doctors per 1,000 people
   air_pollution        NUMERIC  CHECK (air_pollution >= 0),                   -- PM2.5, micrograms per m3
 
   -- Society
