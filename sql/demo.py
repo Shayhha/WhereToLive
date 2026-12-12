@@ -38,7 +38,7 @@ EXAMPLES = {
         "max_temp": 20,
         "max_rain": 60,
     },
-    "cities": {"max_rent": 800, "iso3": None, "only_enough_data": True},
+    "cities": {"max_rent": 800, "iso3": None, "only_enough_data": True, "name": None},
     "compare": {"countries": ["ISR", "PRT"], "year": 2022},
     "compare_climate": {"countries": ["ISR", "PRT"], "year": 2022},
     "trends": {"iso3": "ISR", "indicator": "life_expectancy"},

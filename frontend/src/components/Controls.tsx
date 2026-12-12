@@ -70,3 +70,53 @@ export function Problem({ message }: { message: string | null }) {
     </p>
   ) : null;
 }
+
+/** A column header that sorts the table. aria-sort tells screen readers the current order. */
+export function SortHeader<K extends string>(props: {
+  label: ReactNode;
+  column: K;
+  order: { key: K; descending: boolean };
+  onSort: (key: K, descendingFirst?: boolean) => void;
+  numeric?: boolean;
+  ascendingFirst?: boolean; // names sort A to Z first; numbers from high to low
+}) {
+  const active = props.order.key === props.column;
+  const arrow = active ? (props.order.descending ? "▼" : "▲") : "";
+  return (
+    <th
+      className={props.numeric ? "num" : undefined}
+      aria-sort={active ? (props.order.descending ? "descending" : "ascending") : "none"}
+    >
+      <button type="button" className="sort" onClick={() => props.onSort(props.column, !props.ascendingFirst)}>
+        {props.label}
+        <span className="arrow" aria-hidden="true">
+          {arrow}
+        </span>
+      </button>
+    </th>
+  );
+}
+
+/** A row of buttons for one choice out of a few, such as an importance from 1 to 5. */
+export function Segmented<V extends string | number>(props: {
+  label: string;
+  value: V;
+  choices: { value: V; text: string; title?: string }[];
+  onChange: (value: V) => void;
+}) {
+  return (
+    <div className="segmented" role="group" aria-label={props.label}>
+      {props.choices.map((choice) => (
+        <button
+          key={choice.value}
+          type="button"
+          title={choice.title}
+          aria-pressed={choice.value === props.value}
+          onClick={() => props.onChange(choice.value)}
+        >
+          {choice.text}
+        </button>
+      ))}
+    </div>
+  );
+}

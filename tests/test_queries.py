@@ -59,39 +59,55 @@ def test_calculations_use_sql_from_the_course():
             assert not re.search(pattern, code, re.IGNORECASE), f"{path.name} uses {name}"
 
 
+def expected_ranking(years, weights, year=2023):
+    """The ranking rule, in pandas: 0 to 100 per indicator, 100 for the best and 0 for the worst,
+    among the countries that lack at most one chosen indicator. Returns exact scores as fractions."""
+    values = years[years["year"] == year].set_index("iso3")[list(weights)]
+    allowed = 1 if len(weights) > 1 else 0
+    values = values[values.isna().sum(axis=1) <= allowed]
+    scores = {}
+    for iso3, row in values.iterrows():
+        total, importance = Fraction(0), 0
+        for field, weight in weights.items():
+            if pd.isna(row[field]):
+                continue
+            column = values[field].dropna()
+            column = -column if field in LOWER_IS_BETTER else column
+            worse = int((column < column[iso3]).sum())
+            total += weight * (Fraction(100 * worse, len(column) - 1) if len(column) > 1 else 100)
+            importance += weight
+        scores[iso3] = total / importance
+    return scores
+
+
 def test_ranking(connection, years):
     weights = {"happiness": 5, "gdp_per_person": 2, "homicide_rate": 4, "unemployment": 1}
     result = run(connection, "rank", weights=json.dumps(weights)).set_index("iso3")
+    expected = pd.Series({iso3: float(score) for iso3, score in expected_ranking(years, weights).items()})
 
-    values = years[years["year"] == 2023].set_index("iso3")[list(weights)].dropna()
-    score = pd.Series(0.0, index=values.index)
-    for field, weight in weights.items():
-        column = -values[field] if field in LOWER_IS_BETTER else values[field]
-        # share of countries that are equal or worse
-        score += weight * column.map(lambda value: (column <= value).mean() * 100)
-    score /= sum(weights.values())
-
-    assert set(result.index) == set(score.index)
-    assert np.allclose(result["score"].astype(float), score[result.index], atol=0.051)
+    assert set(result.index) == set(expected.index)
+    assert np.allclose(result["score"].astype(float), expected[result.index], atol=0.051)
     assert result["rank"].is_monotonic_increasing and result["rank"].iloc[0] == 1
+    for details in result["details"]:
+        for one in details.values():
+            assert 0 <= one["score"] <= 100 and 1 <= one["place"] <= one["of"]
+
+
+def test_a_country_may_lack_one_indicator(connection):
+    result = run(connection, "rank").set_index("iso3")
+    assert result.at["VEN", "missing"] == ["gdp_per_person"]  # the World Bank has no GDP for Venezuela
+    assert "gdp_per_person" not in result.at["VEN", "details"]
+    assert result.at["NOR", "missing"] is None
 
 
 def test_tied_scores_share_a_rank(connection, years):
-    """Exact scores, with fractions: countries with equal scores must get the same rank."""
-    weights = json.loads(demo.BALANCED)
-    values = years[years["year"] == 2023].set_index("iso3")[list(weights)].dropna()
-    exact = {}
-    for iso3 in values.index:
-        total = Fraction(0)
-        for field, weight in weights.items():
-            column = -values[field] if field in LOWER_IS_BETTER else values[field]
-            total += weight * int((column <= column[iso3]).sum())  # equal or worse
-        exact[iso3] = total / (len(values) * sum(weights.values()))
-    expected = {iso3: 1 + sum(other > score for other in exact.values()) for iso3, score in exact.items()}
+    """Countries with the same score, as shown to one decimal, must get the same rank."""
+    shown = {iso3: round(float(score), 1) for iso3, score in expected_ranking(years, json.loads(demo.BALANCED)).items()}
+    expected = {iso3: 1 + sum(other > score for other in shown.values()) for iso3, score in shown.items()}
 
     result = run(connection, "rank").set_index("iso3")["rank"].to_dict()
     assert result == expected
-    assert len(set(exact.values())) < len(exact)  # this year really has ties
+    assert len(set(shown.values())) < len(shown)  # this year really has ties
 
 
 def test_importance_zero_means_ignored(connection):
@@ -140,6 +156,13 @@ def test_cities(connection):
     actual = result.set_index("city_id")["left_over"].astype(float)
     assert np.allclose(actual, left[actual.index], equal_nan=True)
     assert actual.dropna().is_monotonic_decreasing
+
+
+def test_cities_by_name(connection):
+    parameters = {**demo.EXAMPLES["cities"], "max_rent": None, "only_enough_data": False, "name": "YORK"}
+    result = demo.run(connection, "cities", parameters)
+    assert set(result["city"]) >= {"New York", "York"}
+    assert result["city"].str.lower().str.contains("york").all()
 
 
 def test_cities_show_the_city_a_borough_belongs_to(connection):

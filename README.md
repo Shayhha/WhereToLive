@@ -50,7 +50,7 @@ python etl/load.py
 
 `download.py` fetches all datasets into `data/raw/` (about 71 MB, most of it the GeoNames list of places) and needs no Kaggle account. `clean.py` writes one CSV per table into `data/clean/`, plus a log of every change.
 
-**Did we get the same data?** `clean.py` prints a `fingerprint`. Ours is **`dcd9c43aa970`**, and `git status` shows whether any clean file changed. If something did, a source was probably updated: compare `data/raw/manifest.json` on both computers.
+**Did we get the same data?** `clean.py` prints a `fingerprint`. Ours is **`0e1d03978e35`**, and `git status` shows whether any clean file changed. If something did, a source was probably updated: compare `data/raw/manifest.json` on both computers.
 
 ## Check it
 

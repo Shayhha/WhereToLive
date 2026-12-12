@@ -78,3 +78,12 @@ def test_one_row_per_place(result):
     assert ("MEX", "Zihuatanejo") in by_name.index and ("MEX", "Ixtapa Zihuatanejo") not in by_name.index
     assert ("COD", "Kinshasa") in by_name.index  # the source wrote "Congo" for both Congos
     assert by_name.at[("USA", "Brooklyn"), "part_of"] == by_name.at[("USA", "New York"), "city_id"]
+
+
+def test_country_names_are_everyday_names(result):
+    """[C7] No official long forms such as "Korea, Republic of", and no name twice."""
+    tables, _ = result
+    countries = tables["country"].set_index("iso3")["name"]
+    assert countries.is_unique
+    assert not countries.str.contains(r",|\(", regex=True).any()
+    assert countries["KOR"] == "South Korea" and countries["VEN"] == "Venezuela"

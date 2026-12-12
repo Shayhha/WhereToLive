@@ -408,3 +408,208 @@ summary {
   margin-top: 4px;
   color: var(--text-2);
 }
+
+/* Rank: profiles, importance, score */
+h3.step {
+  margin: 4px 0 8px;
+  font-size: 15px;
+}
+h3.step ~ h3.step {
+  margin-top: 20px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 14px;
+  text-align: left;
+}
+.card span {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.card[aria-pressed="true"],
+.segmented button[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.choices {
+  list-style: none;
+  margin: 8px 0 16px;
+  padding: 0;
+}
+.choices li {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--grid);
+}
+.choices li.off {
+  color: var(--text-2);
+}
+.choice-name .hint {
+  display: block;
+}
+.segmented {
+  display: inline-flex;
+}
+.segmented button {
+  min-width: 40px;
+  border-radius: 0;
+  margin-left: -1px;
+}
+.segmented button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+.segmented button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+.segmented button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #ffffff;
+  position: relative;
+}
+.explain {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  max-width: 85ch;
+}
+.score {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 140px;
+}
+.score-number {
+  width: 3em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.bar {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--grid);
+  overflow: hidden;
+}
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.no-data,
+.tag {
+  font-size: 12px;
+  color: var(--text-2);
+  border: 1px dashed var(--axis);
+  border-radius: 4px;
+  padding: 0 6px;
+}
+.tag {
+  margin-left: 6px;
+  white-space: nowrap;
+}
+
+/* Search: popular searches, a filter column beside the results */
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.pill {
+  border-radius: 999px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.layout > * {
+  min-width: 0; /* a wide table scrolls inside its column instead of widening the page */
+}
+@media (max-width: 760px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+.filters {
+  position: sticky; /* stays in view while the results scroll */
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.filters > div {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.filters select {
+  width: 100%;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+input[type="search"] {
+  min-height: 36px;
+  min-width: 240px;
+  padding: 4px 10px;
+  border: 1px solid var(--axis);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.chips {
+  margin-bottom: 10px;
+}
+.empty {
+  padding: 24px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--axis);
+  border-radius: 8px;
+}
+
+/* Sortable headers */
+th button.sort {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  font-weight: 600;
+}
+th button.sort:hover {
+  color: var(--text-1);
+  background: none;
+}
+th .arrow {
+  display: inline-block;
+  width: 1.2em;
+  font-size: 10px;
+  text-align: center;
+}
+th .sub {
+  font-weight: 400;
+  white-space: normal;
+  max-width: 14em;
+  margin-left: auto;
+}

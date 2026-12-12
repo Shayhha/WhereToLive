@@ -1,8 +1,11 @@
 """Step 3: make the rows satisfy the dependencies that the database will enforce."""
 
+from pathlib import Path
+
 import pandas as pd
 
 FIRST_YEAR, LAST_YEAR = 1990, 2024  # [C4] 2025 is incomplete
+SHORT_NAMES = Path(__file__).with_name("short_names.csv")
 
 
 def complete_countries(iso):
@@ -50,8 +53,24 @@ def region_table(countries):
     return regions
 
 
+def short_names(countries):
+    """[C7] Show the everyday name, such as "Venezuela" for "Venezuela, Bolivarian Republic of".
+
+    The ISO names are only used to match the sources; the code stays the key. The list is
+    written by hand, and the run stops if it names a code we do not have or makes two names equal.
+    """
+    chosen = pd.read_csv(SHORT_NAMES, keep_default_na=False).set_index("iso3")["name"]
+    unknown = sorted(set(chosen.index) - set(countries["iso3"]))
+    if unknown:
+        raise ValueError(f"short_names.csv names codes that are not countries: {unknown}")
+    renamed = countries.assign(name=countries["iso3"].map(chosen).fillna(countries["name"]))
+    require_unique(renamed, ["name"])
+    return renamed
+
+
 def country_table(countries, regions):
     region_ids = dict(zip(regions["name"], regions["region_id"]))
+    countries = short_names(countries)
     return pd.DataFrame(
         {
             "iso3": countries["iso3"],

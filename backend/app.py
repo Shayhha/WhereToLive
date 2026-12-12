@@ -110,10 +110,15 @@ def search(
 
 
 @app.get("/api/cities")
-def cities(max_rent: float | None = None, iso3: str | None = None, only_enough_data: bool = False):
+def cities(
+    max_rent: float | None = None,
+    iso3: str | None = None,
+    only_enough_data: bool = False,
+    name: Annotated[str | None, Query(max_length=60)] = None,
+):
     """Cities by rent, with what is left of a salary, and the city a borough belongs to."""
     parameters = {"max_rent": max_rent, "iso3": iso3.upper() if iso3 else None,
-                  "only_enough_data": only_enough_data}
+                  "only_enough_data": only_enough_data, "name": name.strip() or None if name else None}
     return db.run("cities", parameters)
 
 

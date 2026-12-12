@@ -24,10 +24,10 @@ BIH,Bosnia and Herzegovina,14
 BLR,Belarus,4
 BLZ,Belize,5
 BMU,Bermuda,9
-BOL,"Bolivia, Plurinational State of",5
+BOL,Bolivia,5
 BRA,Brazil,5
 BRB,Barbados,5
-BRN,Brunei Darussalam,12
+BRN,Brunei,12
 BTN,Bhutan,13
 BWA,Botswana,15
 CAF,Central African Republic,15
@@ -37,8 +37,8 @@ CHL,Chile,5
 CHN,China,3
 CIV,Côte d'Ivoire,15
 CMR,Cameroon,15
-COD,"Congo, Democratic Republic of the",15
-COG,Congo,15
+COD,Democratic Republic of the Congo,15
+COG,Republic of the Congo,15
 COL,Colombia,5
 COM,Comoros,15
 CPV,Cabo Verde,15
@@ -64,9 +64,9 @@ FIN,Finland,10
 FJI,Fiji,6
 FRA,France,17
 FRO,Faroe Islands,10
-FSM,"Micronesia, Federated States of",7
+FSM,Micronesia,7
 GAB,Gabon,15
-GBR,United Kingdom of Great Britain and Northern Ireland,10
+GBR,United Kingdom,10
 GEO,Georgia,16
 GHA,Ghana,15
 GIB,Gibraltar,14
@@ -89,7 +89,7 @@ IDN,Indonesia,12
 IMN,Isle of Man,10
 IND,India,13
 IRL,Ireland,10
-IRN,"Iran, Islamic Republic of",13
+IRN,Iran,13
 IRQ,Iraq,16
 ISL,Iceland,10
 ISR,Israel,16
@@ -103,9 +103,9 @@ KGZ,Kyrgyzstan,2
 KHM,Cambodia,12
 KIR,Kiribati,7
 KNA,Saint Kitts and Nevis,5
-KOR,"Korea, Republic of",3
+KOR,South Korea,3
 KWT,Kuwait,16
-LAO,Lao People's Democratic Republic,12
+LAO,Laos,12
 LBN,Lebanon,16
 LBR,Liberia,15
 LBY,Libya,8
@@ -117,10 +117,10 @@ LTU,Lithuania,10
 LUX,Luxembourg,17
 LVA,Latvia,10
 MAC,Macao,3
-MAF,Saint Martin (French part),5
+MAF,Saint Martin,5
 MAR,Morocco,8
 MCO,Monaco,17
-MDA,"Moldova, Republic of",4
+MDA,Moldova,4
 MDG,Madagascar,15
 MDV,Maldives,13
 MEX,Mexico,5
@@ -142,7 +142,7 @@ NCL,New Caledonia,6
 NER,Niger,15
 NGA,Nigeria,15
 NIC,Nicaragua,5
-NLD,"Netherlands, Kingdom of the",17
+NLD,Netherlands,17
 NOR,Norway,10
 NPL,Nepal,13
 NRU,Nauru,7
@@ -156,14 +156,14 @@ PLW,Palau,7
 PNG,Papua New Guinea,6
 POL,Poland,4
 PRI,Puerto Rico,5
-PRK,"Korea, Democratic People's Republic of",3
+PRK,North Korea,3
 PRT,Portugal,14
 PRY,Paraguay,5
-PSE,"Palestine, State of",16
+PSE,Palestine,16
 PYF,French Polynesia,11
 QAT,Qatar,16
 ROU,Romania,4
-RUS,Russian Federation,4
+RUS,Russia,4
 RWA,Rwanda,15
 SAU,Saudi Arabia,16
 SDN,Sudan,8
@@ -182,9 +182,9 @@ SVK,Slovakia,4
 SVN,Slovenia,14
 SWE,Sweden,10
 SWZ,Eswatini,15
-SXM,Sint Maarten (Dutch part),5
+SXM,Sint Maarten,5
 SYC,Seychelles,15
-SYR,Syrian Arab Republic,16
+SYR,Syria,16
 TCA,Turks and Caicos Islands,5
 TCD,Chad,15
 TGO,Togo,15
@@ -198,17 +198,17 @@ TUN,Tunisia,8
 TUR,Türkiye,16
 TUV,Tuvalu,11
 TWN,Taiwan,3
-TZA,"Tanzania, United Republic of",15
+TZA,Tanzania,15
 UGA,Uganda,15
 UKR,Ukraine,4
 URY,Uruguay,5
-USA,United States of America,9
+USA,United States,9
 UZB,Uzbekistan,2
 VCT,Saint Vincent and the Grenadines,5
-VEN,"Venezuela, Bolivarian Republic of",5
-VGB,Virgin Islands (British),5
-VIR,Virgin Islands (U.S.),5
-VNM,Viet Nam,12
+VEN,Venezuela,5
+VGB,British Virgin Islands,5
+VIR,U.S. Virgin Islands,5
+VNM,Vietnam,12
 VUT,Vanuatu,6
 WSM,Samoa,11
 XKX,Kosovo,14

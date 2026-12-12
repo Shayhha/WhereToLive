@@ -22,8 +22,11 @@ export type Ranked = {
   iso3: string;
   country: string;
   region: string;
-  score: number;
-  details: Record<string, { value: number; points: number }>;
+  score: number; // 0 to 100: the average of the indicator scores, weighted by importance
+  // per chosen indicator: its value, its score (100 for the best country, 0 for the worst),
+  // and its place among the countries that have it
+  details: Record<string, { value: number; score: number; place: number; of: number }>;
+  missing: string[] | null; // a chosen indicator this country has no data for
 };
 export type NotRanked = { iso3: string; country: string; region: string; missing: string[] };
 export type RankResult = { ranked: Ranked[]; not_ranked: NotRanked[] };

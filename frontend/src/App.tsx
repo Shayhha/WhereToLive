@@ -26,7 +26,10 @@ export function App() {
   const options = useLoad(() => api.options(), []);
 
   useEffect(() => {
-    const follow = () => setCurrent(fromAddress());
+    const follow = () => {
+      setCurrent(fromAddress());
+      window.scrollTo(0, 0); // a new screen opens at its top
+    };
     window.addEventListener("hashchange", follow);
     return () => window.removeEventListener("hashchange", follow);
   }, []);

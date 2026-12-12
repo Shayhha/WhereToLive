@@ -190,7 +190,7 @@ python etl/load.py
 python -m pytest
 ```
 
-`clean.py` prints a fingerprint of the clean data, currently `dcd9c43aa970`, so two computers can check that they have the same tables. `load.py` creates the tables and loads them in one transaction: if a row breaks a constraint, the database stays as it was.
+`clean.py` prints a fingerprint of the clean data, currently `0e1d03978e35`, so two computers can check that they have the same tables. `load.py` creates the tables and loads them in one transaction: if a row breaks a constraint, the database stays as it was.
 
 Cleaning takes about 4 seconds. If a source changes, or a new country name appears, the pipeline stops and says what to fix instead of dropping rows silently.
 

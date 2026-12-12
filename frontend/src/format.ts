@@ -38,3 +38,8 @@ export const fixed = (value: number | null | undefined, digits: 0 | 1 | 2 = 1): 
   value === null || value === undefined ? NO_DATA : [whole, one, two][digits].format(value);
 
 export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const ordinalRules = new Intl.PluralRules("en-US", { type: "ordinal" });
+const SUFFIX: Record<string, string> = { one: "st", two: "nd", few: "rd", other: "th" };
+/** 1st, 2nd, 3rd, 4th... */
+export const ordinal = (n: number): string => `${n}${SUFFIX[ordinalRules.select(n)]}`;

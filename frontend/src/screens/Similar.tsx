@@ -14,8 +14,8 @@ export function Similar({ options }: { options: Options }) {
     <section>
       <h2>Find countries like this one</h2>
       <p className="lead">
-        The 5 closest countries by GDP per person, life expectancy, unemployment and internet use. Each is put on
-        the same scale first, so dollars do not outweigh years.
+        The 5 countries closest to it in income, life expectancy, unemployment and internet use. The four are put
+        on the same scale first, so dollars do not outweigh years. The smaller the difference, the more alike.
       </p>
 
       <div className="panel row">
@@ -40,7 +40,7 @@ export function Similar({ options }: { options: Options }) {
               <thead>
                 <tr>
                   <th>Most like {name}</th>
-                  <th className="num">Distance</th>
+                  <th>How alike</th>
                   <th className="num">GDP per person</th>
                   <th className="num">Life expectancy</th>
                   <th className="num">Unemployment</th>
@@ -51,7 +51,10 @@ export function Similar({ options }: { options: Options }) {
                 {result.data.map((row) => (
                   <tr key={row.iso3}>
                     <td>{row.country}</td>
-                    <td className="num strong">{fixed(row.distance, 2)}</td>
+                    <td>
+                      <strong>{alike(row.distance)}</strong>
+                      <span className="sub">difference {fixed(row.distance, 2)}</span>
+                    </td>
                     <td className="num">{indicatorValue("gdp_per_person", row.gdp_per_person)}</td>
                     <td className="num">{indicatorValue("life_expectancy", row.life_expectancy)}</td>
                     <td className="num">{indicatorValue("unemployment", row.unemployment)}</td>
@@ -65,4 +68,11 @@ export function Similar({ options }: { options: Options }) {
       )}
     </section>
   );
+}
+
+/** Words for the difference, in standard deviations: below 0.5 the four values are all close. */
+function alike(distance: number): string {
+  if (distance < 0.5) return "Very alike";
+  if (distance < 1) return "Alike";
+  return "Somewhat alike";
 }

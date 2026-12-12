@@ -15,7 +15,7 @@ python etl/validate.py     measure how accurate the result is
 python etl/load.py         create the tables and load them
 ```
 
-`clean.py` prints a fingerprint. It must be **`dcd9c43aa970`** on both our computers. If it is not, a source was updated or a rule was changed. The clean files are in git, so `git status` after `clean.py` also shows whether anything changed.
+`clean.py` prints a fingerprint. It must be **`0e1d03978e35`** on both our computers. If it is not, a source was updated or a rule was changed. The clean files are in git, so `git status` after `clean.py` also shows whether anything changed.
 
 ## What the cleaning changes
 
@@ -94,6 +94,7 @@ Code: [consistency.py](../etl/cleaning/consistency.py)
 | C4 | Keep the years 1990–2024. | | Recent enough to be useful, and 2025 is incomplete. |
 | C5 | Take life expectancy from the World Bank, not from the WHO Kaggle file. | 420 conflicts of more than 3 years | Functional dependency: one country and year must have one value. The World Bank is closer to the official WHO data (1.24 years against 1.82) and covers more years. |
 | C6 | Stop the run if a key appears twice. | 0 found | The primary keys must hold before we load. |
+| C7 | Show each country by its everyday name, from a list written by hand. The ISO name is used only for matching, and the code stays the key. | 23 names | "Venezuela, Bolivarian Republic of" and "Korea, Republic of" are hard to read and to find in a list. The run stops if two countries would get the same name. |
 
 ## 4. Wrong values (errors and outliers)
 
