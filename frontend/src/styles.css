@@ -454,85 +454,192 @@ th .sub {
   margin-left: auto;
 }
 
-/* Rank (before the cards; replaced in the next step) */
-h3.step {
-  margin: 4px 0 10px;
-  font-size: 15px;
+/* Rank: profile, importance pills, cards with a score ring and bars */
+.small {
+  font-size: 14px;
+  margin: 10px 0 0;
 }
-h3.step ~ h3.step {
-  margin-top: 22px;
-}
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px;
-}
-.cards .card {
+.weights {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 12px 16px;
-  text-align: left;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  box-shadow: none;
-}
-.cards .card span {
-  color: var(--text-2);
-  font-size: 13px;
-}
-.cards .card[aria-pressed="true"] {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-.choices {
-  list-style: none;
-  margin: 8px 0 16px;
-  padding: 0;
-}
-.choices li {
-  display: grid;
-  grid-template-columns: minmax(180px, 1fr) auto auto;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 12px;
-  padding: 8px 0;
-  border-top: 1px solid var(--line);
+  gap: 10px;
+  margin: 18px auto 0;
+  max-width: 900px;
 }
-.choices li.off {
-  color: var(--text-2);
-}
-.choice-name .hint {
-  display: block;
-}
-.explain {
-  margin: 0 0 16px;
-  color: var(--text-2);
-  font-size: 15px;
-}
-.score {
-  display: flex;
+.inline {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-width: 140px;
+  font-size: 14px;
+  color: var(--text-2);
 }
-.score-number {
-  width: 3em;
+.importance {
+  padding: 4px 6px 4px 14px;
+}
+.importance.off {
+  opacity: 0.55;
+}
+.dots {
+  display: inline-flex;
+  gap: 2px;
+}
+.dot {
+  min-height: 0;
+  width: 16px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  position: relative;
+}
+.dot::after {
+  content: "";
+  position: absolute;
+  inset: 8px 4px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.dot.on::after {
+  background: var(--accent);
+}
+.pill .remove {
+  min-height: 24px;
+  width: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--track);
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1;
+}
+select.pill.add {
+  width: 7.5em; /* a select is as wide as its longest choice otherwise */
+  min-height: 34px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  border: 1px dashed var(--accent);
+  color: var(--accent);
+  background: var(--card);
+}
+.explain {
+  margin: 28px auto 8px;
+  max-width: 46em;
+  color: var(--text-2);
+  font-size: 15px;
+}
+.results-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 32px 0 18px;
+}
+.results-head h3 {
+  margin: 0;
+  font-size: 28px;
+}
+.results-head .small {
+  margin-top: 4px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+}
+@media (max-width: 420px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+.rank-card {
+  padding: 22px 22px 18px;
+  transition: transform 0.2s;
+}
+.rank-card:hover {
+  transform: translateY(-2px);
+}
+.rank-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.rank-number {
+  min-width: 30px;
+  padding-top: 5px;
+  font-size: 13px;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
+  color: var(--text-2);
 }
-.bar {
+.rank-name {
   flex: 1;
+  min-width: 0;
+}
+.rank-name h4 {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.rank-name .small {
+  margin: 2px 0 0;
+  display: block;
+}
+.score-ring {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.score-ring span {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--card);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 17px;
+}
+.metrics {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.metrics li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+  font-size: 14px;
+  align-items: baseline;
+}
+.metric-value {
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.metric-value .muted {
+  font-weight: 400;
+}
+.track {
+  grid-column: 1 / -1;
   height: 6px;
   border-radius: 3px;
   background: var(--track);
   overflow: hidden;
 }
-.bar span {
+.track i {
   display: block;
   height: 100%;
-  background: var(--accent);
+  border-radius: 3px;
 }
 
 /* Search: popular searches, a filter column beside the results */

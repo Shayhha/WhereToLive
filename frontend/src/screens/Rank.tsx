@@ -1,24 +1,18 @@
 import { useState } from "react";
 import { api, type Indicator, type Options, type Ranked } from "../api";
-import { Field, Problem, RegionSelect, Segmented, YearSelect } from "../components/Controls";
+import { Problem, RegionSelect, Segmented, YearSelect } from "../components/Controls";
+import { ImportancePill, ScoreBar, ScoreRing } from "../components/Score";
 import { fixed, indicatorValue, ordinal } from "../format";
 import { useLoad, useSettled } from "../hooks";
 
 type Request = { chosen: Record<string, number>; year: number; regionId: number | null };
+type View = "cards" | "table";
 
 const ABOUT_PRESETS: Record<string, string> = {
-  Balanced: "A bit of everything: happiness, freedom, income, health, safety and jobs",
-  Family: "Safety, health care, schools and clean air",
-  Career: "Income, jobs and stable prices",
+  Balanced: "A bit of everything: happiness, freedom, income, health, safety and jobs.",
+  Family: "Safety, health care, schools and clean air.",
+  Career: "Income, jobs and stable prices.",
 };
-
-const IMPORTANCE = [
-  { value: 1, text: "1", title: "A little" },
-  { value: 2, text: "2", title: "Somewhat" },
-  { value: 3, text: "3", title: "Important" },
-  { value: 4, text: "4", title: "Very important" },
-  { value: 5, text: "5", title: "The most important" },
-];
 
 export function Rank({ options }: { options: Options }) {
   const rankable = options.indicators.filter((i) => i.higher_is_better !== null);
@@ -26,14 +20,15 @@ export function Rank({ options }: { options: Options }) {
   const [weights, setWeights] = useState<Record<string, number>>({ ...options.presets.Balanced });
   const [year, setYear] = useState(2023);
   const [regionId, setRegionId] = useState<number | null>(null);
+  const [view, setView] = useState<View>("cards");
 
   const covers = (i: Indicator) => i.first_year <= year && year <= i.last_year;
   const inUse = rankable.filter((i) => (weights[i.key] ?? 0) > 0);
   const canAdd = rankable.filter((i) => !weights[i.key] && covers(i));
   const chosen = Object.fromEntries(inUse.filter(covers).map((i) => [i.key, weights[i.key]]));
-  const preset = Object.entries(options.presets).find(
-    ([, p]) => JSON.stringify(Object.entries(p).sort()) === JSON.stringify(Object.entries(chosen).sort()),
-  )?.[0];
+  const same = (a: Record<string, number>, b: Record<string, number>) =>
+    JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
+  const preset = Object.entries(options.presets).find(([, p]) => same(p, weights))?.[0] ?? "Custom";
 
   // Ask only once the choices have settled.
   const request = useSettled(JSON.stringify({ chosen, year, regionId } satisfies Request));
@@ -47,115 +42,110 @@ export function Rank({ options }: { options: Options }) {
 
   return (
     <section>
-      <h2>Rank countries by what matters to you</h2>
-      <p className="lead">Start from a ready-made profile, then add, remove or adjust what matters to you.</p>
-
-      <div className="panel">
-        <h3 className="step">1. Start from a profile</h3>
-        <div className="cards">
-          {Object.entries(options.presets).map(([name, values]) => (
-            <button
-              key={name}
-              type="button"
-              className="card"
-              aria-pressed={preset === name}
-              onClick={() => setWeights({ ...values })}
-            >
-              <strong>{name}</strong>
-              <span>{ABOUT_PRESETS[name] ?? ""}</span>
-            </button>
-          ))}
-        </div>
-
-        <h3 className="step">2. How much does each one matter?</h3>
-        <p className="hint">1 = a little, 5 = the most important.</p>
-        <ul className="choices">
-          {inUse.map((i) => (
-            <li key={i.key} className={covers(i) ? undefined : "off"}>
-              <span className="choice-name">
-                {i.label}
-                <span className="hint">
-                  {covers(i)
-                    ? i.higher_is_better
-                      ? "higher is better"
-                      : "lower is better"
-                    : `no data in ${year}, only ${i.first_year}–${i.last_year}`}
-                </span>
-              </span>
-              <Segmented
-                label={`Importance of ${i.label}`}
-                value={weights[i.key]}
-                choices={IMPORTANCE}
-                onChange={(value) => setWeight(i.key, value)}
-              />
-              <button type="button" className="quiet" aria-label={`Remove ${i.label}`} onClick={() => setWeight(i.key, 0)}>
-                Remove
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className="row">
-          <Field label="Add something that matters">
-            <select value="" onChange={(event) => event.target.value && setWeight(event.target.value, 3)}>
-              <option value="">Choose…</option>
-              {canAdd.map((i) => (
-                <option key={i.key} value={i.key}>
-                  {i.label}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Year">
-            <YearSelect value={year} onChange={setYear} />
-          </Field>
-          <Field label="Region">
-            <RegionSelect regions={options.regions} value={regionId} onChange={setRegionId} />
-          </Field>
-        </div>
+      <div className="hero">
+        <h2>Find where you’d love to live.</h2>
+        <p>
+          {options.countries.length} countries, ranked by what matters to you. Public data from the World Bank, WHO and
+          the World Happiness Report.
+        </p>
       </div>
 
+      <div className="center">
+        <Segmented
+          label="Profile"
+          value={preset}
+          choices={[...Object.keys(options.presets), "Custom"].map((name) => ({
+            value: name,
+            text: name,
+            title: ABOUT_PRESETS[name] ?? "Your own choice",
+          }))}
+          onChange={(name) => name !== "Custom" && setWeights({ ...options.presets[name] })}
+        />
+        <p className="muted small">{ABOUT_PRESETS[preset] ?? "Your own choice of what matters."}</p>
+      </div>
+
+      <div className="weights">
+        {inUse.map((i) => (
+          <ImportancePill
+            key={i.key}
+            label={i.label}
+            value={weights[i.key]}
+            note={covers(i) ? undefined : `No data in ${year}: only ${i.first_year}–${i.last_year}`}
+            onChange={(value) => setWeight(i.key, value)}
+            onRemove={() => setWeight(i.key, 0)}
+          />
+        ))}
+        {canAdd.length > 0 && (
+          <select
+            className="pill add"
+            aria-label="Add something that matters"
+            value=""
+            onChange={(event) => event.target.value && setWeight(event.target.value, 3)}
+          >
+            <option value="">+ Add</option>
+            {canAdd.map((i) => (
+              <option key={i.key} value={i.key}>
+                {i.label}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
+      <div className="weights">
+        <label className="inline">
+          Year <YearSelect value={year} onChange={setYear} />
+        </label>
+        <label className="inline">
+          Region <RegionSelect regions={options.regions} value={regionId} onChange={setRegionId} />
+        </label>
+      </div>
+
+      <p className="explain center">
+        On every indicator the best country scores 100 and the worst 0. The total is their average, weighted by how
+        much each one matters to you. It compares countries; it is not an official measure.
+      </p>
+
       <Problem message={result.error} />
-      {!columns.length && <p className="muted">Choose at least one thing that matters to you.</p>}
+      {!columns.length && <p className="empty">Choose at least one thing that matters to you.</p>}
       {result.data && columns.length > 0 && (
         <div className={result.loading ? "results stale" : "results"}>
-          <div className="explain">
-            <strong>How the score works.</strong> On each indicator, the best country gets 100 and the worst gets 0;
-            the others fall in between by their place in the order. A country's score is the average of these,
-            counting each indicator as much as it matters to you. The score compares countries; it is not an
-            official measure.
+          <div className="results-head">
+            <div>
+              <h3>
+                {result.data.ranked.length} countries ranked for {asked.year}
+              </h3>
+              <p className="muted small">
+                {regionId !== null && "One region is shown; places count all countries. "}
+                {result.data.ranked.some((r) => r.missing) &&
+                  "A country with no data for one indicator is scored on the others."}
+              </p>
+            </div>
+            <Segmented
+              label="Show as"
+              value={view}
+              choices={[
+                { value: "cards", text: "Cards" },
+                { value: "table", text: "Table" },
+              ]}
+              onChange={setView}
+            />
           </div>
-          <p>
-            <strong>{result.data.ranked.length}</strong> countries ranked for {asked.year}
-            {regionId !== null && " (shown: one region; places are among all countries)"}.
-            {result.data.ranked.some((r) => r.missing) && " A country with no data for one indicator is scored on the others, and marked."}
-          </p>
-          <div className="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th className="num">Rank</th>
-                  <th>Country</th>
-                  <th>Score</th>
-                  {columns.map((key) => (
-                    <th key={key} className="num">
-                      {byKey[key].label}
-                      <span className="sub">{byKey[key].unit}</span>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {result.data.ranked.map((row) => (
-                  <RankRow key={row.iso3} row={row} columns={columns} />
-                ))}
-              </tbody>
-            </table>
-          </div>
+
+          {view === "cards" ? (
+            <div className="grid">
+              {result.data.ranked.map((row) => (
+                <RankCard key={row.iso3} row={row} columns={columns} labels={byKey} />
+              ))}
+            </div>
+          ) : (
+            <RankTable rows={result.data.ranked} columns={columns} labels={byKey} />
+          )}
+
           {result.data.not_ranked.length > 0 && (
             <details>
               <summary>
-                {result.data.not_ranked.length} countries not ranked: they have no data for two or more of your
-                choices
+                {result.data.not_ranked.length} countries not ranked: no data for two or more of your choices
               </summary>
               <div className="scroll">
                 <table>
@@ -185,41 +175,94 @@ export function Rank({ options }: { options: Options }) {
   );
 }
 
-function RankRow({ row, columns }: { row: Ranked; columns: string[] }) {
+type Labels = Record<string, Indicator>;
+
+function RankCard({ row, columns, labels }: { row: Ranked; columns: string[]; labels: Labels }) {
   return (
-    <tr>
-      <td className="num">{row.rank}</td>
-      <td>
-        {row.country}
-        <span className="sub">{row.region}</span>
-      </td>
-      <td>
-        <div className="score">
-          <span className="score-number">{fixed(row.score, 1)}</span>
-          <span className="bar" aria-hidden="true">
-            <span style={{ width: `${row.score}%` }} />
-          </span>
+    <article className="card rank-card">
+      <div className="rank-top">
+        <span className="rank-number">#{row.rank}</span>
+        <div className="rank-name">
+          <h4>{row.country}</h4>
+          <span className="muted small">{row.region}</span>
         </div>
-      </td>
-      {columns.map((key) => {
-        const one = row.details[key];
-        return (
-          <td key={key} className="num">
-            {one ? (
-              <>
-                {indicatorValue(key, one.value)}
-                <span className="sub">
-                  {ordinal(one.place)} of {one.of}
+        <ScoreRing score={row.score} />
+      </div>
+      <ul className="metrics">
+        {columns.map((key) => {
+          const one = row.details[key];
+          return (
+            <li key={key}>
+              <span>{labels[key].label}</span>
+              {one ? (
+                <span className="metric-value">
+                  {indicatorValue(key, one.value)}
+                  <span className="muted">
+                    {" "}
+                    {ordinal(one.place)} of {one.of}
+                  </span>
                 </span>
-              </>
-            ) : (
-              <span className="no-data" title="Not counted in this country's score">
-                No data
-              </span>
-            )}
-          </td>
-        );
-      })}
-    </tr>
+              ) : (
+                <span className="no-data" title="Not counted in this country's score">
+                  No data
+                </span>
+              )}
+              <ScoreBar score={one ? one.score : null} />
+            </li>
+          );
+        })}
+      </ul>
+    </article>
+  );
+}
+
+function RankTable({ rows, columns, labels }: { rows: Ranked[]; columns: string[]; labels: Labels }) {
+  return (
+    <div className="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th className="num">Rank</th>
+            <th>Country</th>
+            <th className="num">Score</th>
+            {columns.map((key) => (
+              <th key={key} className="num">
+                {labels[key].label}
+                <span className="sub">{labels[key].unit}</span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.iso3}>
+              <td className="num">{row.rank}</td>
+              <td>
+                {row.country}
+                <span className="sub">{row.region}</span>
+              </td>
+              <td className="num strong">{fixed(row.score, 1)}</td>
+              {columns.map((key) => {
+                const one = row.details[key];
+                return (
+                  <td key={key} className="num">
+                    {one ? (
+                      <>
+                        {indicatorValue(key, one.value)}
+                        <span className="sub">
+                          {ordinal(one.place)} of {one.of}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="no-data">No data</span>
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
