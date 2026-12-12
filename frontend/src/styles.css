@@ -820,3 +820,19 @@ select.pill.add {
   margin-top: 4px;
   color: var(--text-2);
 }
+
+/* A chip that carries a series colour, as in Compare: neutral, so the colour key stays visible */
+.chip.neutral {
+  background: var(--card);
+  color: var(--text-1);
+  border: 1px solid var(--line);
+}
+.chip.neutral .remove {
+  background: var(--track);
+  color: var(--text-2);
+}
+.chip.neutral .key {
+  width: 14px;
+  height: 3px;
+  margin-right: 2px;
+}

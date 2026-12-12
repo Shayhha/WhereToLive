@@ -28,11 +28,11 @@ export function Cities({ options }: { options: Options }) {
 
   return (
     <section>
-      <h2>Find a city you can afford</h2>
-      <p className="lead">
-        Monthly prices in US dollars, from 2022. <strong>Left over</strong> is the average salary after tax, minus
-        rent in the centre, utilities and internet.
-      </p>
+      <div className="hero small">
+        <h2>Find a city you can afford.</h2>
+        <p>Monthly prices in US dollars, from 2022. <strong>Left over</strong> is the average salary after tax, minus
+        rent in the centre, utilities and internet.</p>
+      </div>
 
       <div className="panel row">
         <Field label="Search by city name">

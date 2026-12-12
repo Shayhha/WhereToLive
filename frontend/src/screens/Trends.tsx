@@ -49,10 +49,10 @@ export function Trends({ options }: { options: Options }) {
 
   return (
     <section>
-      <h2>Follow an indicator over the years</h2>
-      <p className="lead">
-        A country against the average of its region, and against the best country of the region in each year.
-      </p>
+      <div className="hero small">
+        <h2>See how a country changed.</h2>
+        <p>A country against the average of its region, and against the best country of the region in each year.</p>
+      </div>
 
       <div className="panel row">
         <Field label="Country">

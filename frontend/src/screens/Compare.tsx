@@ -42,13 +42,15 @@ export function Compare({ options }: { options: Options }) {
 
   return (
     <section>
-      <h2>Compare countries side by side</h2>
-      <p className="lead">Choose 2 to 4 countries. Each value is shown next to the average of the country's region.</p>
+      <div className="hero small">
+        <h2>Compare countries side by side.</h2>
+        <p>Choose 2 to 4 countries. Each value is shown next to the average of the country's region.</p>
+      </div>
 
       <div className="panel row">
         <div className="chips" aria-label="Chosen countries">
           {picks.map((pick) => (
-            <span key={pick.iso3} className="chip">
+            <span key={pick.iso3} className="chip neutral">
               <span className="key" style={{ background: color(pick) }} />
               {names[pick.iso3]}
               <button

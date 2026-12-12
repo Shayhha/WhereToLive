@@ -12,11 +12,11 @@ export function Similar({ options }: { options: Options }) {
 
   return (
     <section>
-      <h2>Find countries like this one</h2>
-      <p className="lead">
-        The 5 countries closest to it in income, life expectancy, unemployment and internet use. The four are put
-        on the same scale first, so dollars do not outweigh years. The smaller the difference, the more alike.
-      </p>
+      <div className="hero small">
+        <h2>Find countries like this one.</h2>
+        <p>The 5 countries closest to it in income, life expectancy, unemployment and internet use. The four are put
+        on the same scale first, so dollars do not outweigh years. The smaller the difference, the more alike.</p>
+      </div>
 
       <div className="panel row">
         <Field label="Country">
