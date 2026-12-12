@@ -23,6 +23,8 @@
   --series-2: #ff9f0a;
   --series-3: #34c759;
   --series-4: #af52de;
+  --fill: #0071e3; /* filled controls with white text; stays this blue in dark mode for contrast */
+  --thumb: #ffffff; /* the chosen part of a segmented control */
   --shadow: 0 2px 6px rgba(0, 0, 0, 0.04), 0 12px 32px rgba(0, 0, 0, 0.06);
   --radius: 22px;
 }
@@ -48,6 +50,7 @@
     --series-2: #ff9f0a;
     --series-3: #30d158;
     --series-4: #bf5af2;
+    --thumb: #636366;
     --shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
   }
 }
@@ -247,8 +250,8 @@ button:disabled {
   cursor: default;
 }
 button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--fill);
+  border-color: var(--fill);
   color: #ffffff;
 }
 button.quiet {
@@ -292,7 +295,7 @@ button.quiet:hover:not(:disabled) {
   padding: 6px 18px;
 }
 .segmented button[aria-pressed="true"] {
-  background: var(--card);
+  background: var(--thumb);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
   font-weight: 600;
 }
@@ -324,9 +327,13 @@ button.quiet:hover:not(:disabled) {
   gap: 6px;
   padding: 5px 6px 5px 14px;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--fill);
   color: #ffffff;
   font-size: 14px;
+}
+.chip .remove:focus-visible {
+  outline-color: #ffffff; /* the usual blue ring would vanish on the blue chip */
+  outline-offset: 1px;
 }
 .chip .remove {
   min-height: 22px;
@@ -698,6 +705,8 @@ select.pill.add {
 .filters {
   position: sticky; /* stays in view while the results scroll */
   top: 68px;
+  max-height: calc(100vh - 80px); /* on a short screen the panel scrolls on its own */
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -835,4 +844,17 @@ select.pill.add {
   width: 14px;
   height: 3px;
   margin-right: 2px;
+}
+
+/* A note the user must not miss, such as an indicator that is not counted */
+.notice {
+  margin: 14px auto 0;
+  max-width: 46em;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--fair) 16%, var(--card));
+  font-size: 14px;
+}
+.chip.neutral .remove:focus-visible {
+  outline-color: var(--accent); /* a white chip takes the usual blue ring */
 }

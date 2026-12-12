@@ -28,7 +28,9 @@ export function Rank({ options }: { options: Options }) {
   const chosen = Object.fromEntries(inUse.filter(covers).map((i) => [i.key, weights[i.key]]));
   const same = (a: Record<string, number>, b: Record<string, number>) =>
     JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
-  const preset = Object.entries(options.presets).find(([, p]) => same(p, weights))?.[0] ?? "Custom";
+  const positive = Object.fromEntries(Object.entries(weights).filter(([, v]) => v > 0));
+  const preset = Object.entries(options.presets).find(([, p]) => same(p, positive))?.[0] ?? "Custom";
+  const notCounted = inUse.filter((i) => !covers(i));
 
   // Ask only once the choices have settled.
   const request = useSettled(JSON.stringify({ chosen, year, regionId } satisfies Request));
@@ -91,6 +93,13 @@ export function Rank({ options }: { options: Options }) {
           </select>
         )}
       </div>
+
+      {notCounted.length > 0 && (
+        <p className="notice center" role="status">
+          Not counted for {year}, because there is no data that year:{" "}
+          {notCounted.map((i) => `${i.label} (${i.first_year}–${i.last_year})`).join(", ")}.
+        </p>
+      )}
 
       <div className="weights">
         <label className="inline">
