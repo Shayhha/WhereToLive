@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 460" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#000"/>
+    </marker>
+  </defs>
+  <style>
+    .e { fill: #fff; stroke: #000; stroke-width: 1.4; }
+    .a { fill: #fff; stroke: #000; stroke-width: 1; }
+    .l { stroke: #000; stroke-width: 1.1; fill: none; }
+    .n { font-weight: bold; text-anchor: middle; }
+    .t { text-anchor: middle; }
+    .k { text-anchor: middle; text-decoration: underline; }
+    .note { font-size: 12px; fill: #333; }
+  </style>
+
+  <!-- attribute lines (drawn first, under the shapes) -->
+  <g class="l">
+    <line x1="85" y1="160" x2="70" y2="96"/><line x1="135" y1="160" x2="155" y2="96"/><line x1="110" y1="190" x2="110" y2="244"/>
+    <line x1="465" y1="150" x2="445" y2="96"/><line x1="500" y1="150" x2="525" y2="96"/>
+    <line x1="290" y1="360" x2="235" y2="404"/><line x1="330" y1="360" x2="365" y2="404"/>
+    <line x1="535" y1="360" x2="490" y2="404"/><line x1="560" y1="360" x2="555" y2="429"/><line x1="590" y1="360" x2="630" y2="410"/><line x1="615" y1="360" x2="725" y2="399"/>
+    <line x1="735" y1="150" x2="700" y2="96"/><line x1="760" y1="150" x2="785" y2="86"/>
+    <line x1="740" y1="190" x2="690" y2="249"/><line x1="770" y1="190" x2="790" y2="249"/><line x1="800" y1="190" x2="895" y2="250"/><line x1="811" y1="180" x2="866" y2="196"/>
+  </g>
+
+  <!-- Region -->
+  <rect class="e" x="60" y="150" width="100" height="40"/><text class="n" x="110" y="175">Region</text>
+  <ellipse class="a" cx="70" cy="80" rx="48" ry="16"/><text class="k" x="70" y="85">region_id</text>
+  <ellipse class="a" cx="160" cy="80" rx="36" ry="16"/><text class="t" x="160" y="85">name</text>
+  <ellipse class="a" cx="110" cy="260" rx="46" ry="16"/><text class="t" x="110" y="265">continent</text>
+
+  <!-- Region - In - Country -->
+  <line class="l" x1="255" y1="170" x2="161" y2="170" marker-end="url(#arrow)"/>
+  <line class="l" x1="335" y1="170" x2="430" y2="170"/>
+  <polygon class="e" points="295,146 335,170 295,194 255,170"/><text class="t" x="295" y="175">In</text>
+
+  <!-- Country -->
+  <rect class="e" x="430" y="150" width="100" height="40"/><text class="n" x="480" y="175">Country</text>
+  <ellipse class="a" cx="440" cy="80" rx="32" ry="16"/><text class="k" x="440" y="85">iso3</text>
+  <ellipse class="a" cx="530" cy="80" rx="36" ry="16"/><text class="t" x="530" y="85">name</text>
+
+  <!-- CountryYear (weak) -->
+  <line class="l" x1="398" y1="242" x2="455" y2="192" marker-end="url(#arrow)"/>
+  <line class="l" x1="352" y1="268" x2="320" y2="320"/><line class="l" x1="357" y1="271" x2="325" y2="320"/>
+  <polygon class="e" points="375,226 415,250 375,274 335,250"/><polygon class="e" points="375,231 407,250 375,269 343,250"/>
+  <text class="t" x="375" y="255">Has</text>
+  <rect class="e" x="250" y="320" width="120" height="40"/><rect class="e" x="254" y="324" width="112" height="32"/>
+  <text class="n" x="310" y="345">CountryYear</text>
+  <ellipse class="a" cx="225" cy="420" rx="32" ry="16"/><text class="k" x="225" y="425">year</text>
+  <ellipse class="a" cx="370" cy="420" rx="70" ry="16"/><text class="t" x="370" y="425">16 indicators</text>
+
+  <!-- Climate (weak) -->
+  <line class="l" x1="537" y1="242" x2="500" y2="192" marker-end="url(#arrow)"/>
+  <line class="l" x1="556" y1="270" x2="566" y2="320"/><line class="l" x1="562" y1="269" x2="572" y2="320"/>
+  <polygon class="e" points="555,226 595,250 555,274 515,250"/><polygon class="e" points="555,231 587,250 555,269 523,250"/>
+  <text class="t" x="555" y="255">Has</text>
+  <rect class="e" x="520" y="320" width="100" height="40"/><rect class="e" x="524" y="324" width="92" height="32"/>
+  <text class="n" x="570" y="345">Climate</text>
+  <ellipse class="a" cx="485" cy="420" rx="32" ry="16"/><text class="k" x="485" y="425">year</text>
+  <ellipse class="a" cx="555" cy="440" rx="36" ry="11"/><text class="k" x="555" y="444">month</text>
+  <ellipse class="a" cx="645" cy="425" rx="54" ry="15"/><text class="t" x="645" y="430">temperature</text>
+  <ellipse class="a" cx="745" cy="410" rx="40" ry="13"/><text class="t" x="745" y="415">rainfall</text>
+
+  <!-- Country - In - City -->
+  <line class="l" x1="585" y1="170" x2="531" y2="170" marker-end="url(#arrow)"/>
+  <line class="l" x1="665" y1="170" x2="720" y2="170"/>
+  <polygon class="e" points="625,146 665,170 625,194 585,170"/><text class="t" x="625" y="175">In</text>
+
+  <!-- City -->
+  <rect class="e" x="720" y="150" width="90" height="40"/><text class="n" x="765" y="175">City</text>
+  <ellipse class="a" cx="690" cy="80" rx="42" ry="16"/><text class="k" x="690" y="85">city_id</text>
+  <ellipse class="a" cx="790" cy="72" rx="36" ry="16"/><text class="t" x="790" y="77">name</text>
+  <ellipse class="a" cx="680" cy="265" rx="54" ry="16"/><text class="t" x="680" y="270">geonames_id</text>
+  <ellipse class="a" cx="790" cy="265" rx="50" ry="16"/><text class="t" x="790" y="270">lat., long.</text>
+  <ellipse class="a" cx="905" cy="266" rx="56" ry="16"/><text class="t" x="905" y="271">enough_data</text>
+  <ellipse class="a" cx="908" cy="200" rx="42" ry="16"/><text class="t" x="908" y="205">7 prices</text>
+
+  <!-- City - Part of - City (a borough belongs to one city) -->
+  <line class="l" x1="857" y1="96" x2="802" y2="149" marker-end="url(#arrow)"/>
+  <line class="l" x1="905" y1="119" x2="811" y2="160"/>
+  <polygon class="e" points="905,71 955,95 905,119 855,95"/><text class="t" x="905" y="100">Part of</text>
+  <text class="note" x="812" y="112">city</text><text class="note" x="868" y="150">borough</text>
+
+  <!-- legend -->
+  <text class="note" x="20" y="24">Arrow: to the "one" side (each country is in one region). Double border: weak entity and the relationship that identifies it.</text>
+  <text class="note" x="20" y="40">Underlined: key. CountryYear is identified by Country + year, Climate by Country + year + month.</text>
+</svg>

@@ -118,7 +118,7 @@ Code: [impute.py](../etl/cleaning/impute.py)
 | ID | Rule | Filled | Why |
 |---|---|---|---|
 | G1 | Fill a yearly gap with the average of the same country's 3 nearest years, at most 3 years away. The application marks these values as estimates. | 6,026 | A country changes slowly, so its nearest years are the best neighbours. For internet users the error was 1.9 points, against 28.7 for the overall mean. |
-| G10 | When the near years all lie on one side of the gap, as after a country's last real value, use only the nearest one. | 1,702 of the 6,026 | The other years lie further back in time and pull the estimate into the past. For internet users this cut the error past the end of a series from 3.5 to 2.7 points. Dropping these fills instead would cut the countries the Balanced preset can rank in 2023 from 101 to 65. |
+| G10 | When the near years all lie on one side of the gap, as after a country's last real value, use only the nearest one. | 1,702 of the 6,026 | The other years lie further back in time and pull the estimate into the past. For internet users this cut the error past the end of a series from 3.5 to 2.7 points. Without any of the fills, the Balanced preset could rank 130 countries in 2023 instead of 136. |
 | G2 | Use only original values as neighbours. | | An estimate built on estimates would drift from the truth. |
 | G3 | Never fill happiness or inflation. | | Happiness is what users compare, so it must be a real survey result. For inflation, the KNN error is 74% of the error of the overall mean, which is too weak. |
 | G4 | Fill social support, freedom and corruption only in a year with a survey. | 101 | We complete a survey that took place. We do not invent one. |

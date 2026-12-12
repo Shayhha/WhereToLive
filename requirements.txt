@@ -1,5 +1,6 @@
 fastapi>=0.115
 httpx2>=2.18
+markdown>=3.5  # docs/build_report.py
 numpy>=2.0
 pandas>=2.2,<3
 psycopg[binary]>=3.2

@@ -6,3 +6,6 @@ __pycache__/
 .DS_Store
 node_modules/
 dist/
+
+# Made by docs/build_report.py; the PDF is what we submit
+docs/report.html

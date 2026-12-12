@@ -326,7 +326,7 @@ Real gaps often last several years, so we repeated the test while hiding 3-year 
 | Homicides | 2.50 | **2.38** | 7.85 |
 | Physicians | 0.195 | **0.177** | 1.41 |
 
-The nearest year is more accurate for 7 of the 9 indicators we fill, and at most 0.001 worse for the other two, freedom and social support. Dropping these fills instead would cut the countries that the Balanced preset can rank in 2023 from 101 to 65. `validate.py` repeats this check as `series_ends`.
+The nearest year is more accurate for 7 of the 9 indicators we fill, and at most 0.001 worse for the other two, freedom and social support. Without any of the fills, the Balanced preset could rank 130 countries in 2023 instead of 136. `validate.py` repeats this check as `series_ends`.
 
 **When we do not impute**
 - **Happiness score.** It is the main thing users compare, so it is always a real survey result.
