@@ -118,11 +118,23 @@ export function Search({ options }: { options: Options }) {
 
   return (
     <section>
-      <h2>Find countries</h2>
-      <p className="lead">Choose what you need; the list updates as you go.</p>
+      <div className="hero small">
+        <h2>Search by what you need.</h2>
+        <p>Choose what matters on the left; the list updates as you go.</p>
+      </div>
+      <div className="searchbox">
+        <span aria-hidden="true">⌕</span>
+        <input
+          type="search"
+          placeholder="Search by country name"
+          aria-label="Search by country name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </div>
 
       <div className="quick">
-        <span className="field-label">Popular searches</span>
+        <span className="muted small">Popular:</span>
         {QUICK.map((q) => (
           <button
             key={q.text}
@@ -176,13 +188,6 @@ export function Search({ options }: { options: Options }) {
 
         <div>
           <div className="toolbar">
-            <input
-              type="search"
-              placeholder="Search by country name"
-              aria-label="Search by country name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
             <span>
               <strong>{sorted.length}</strong> {sorted.length === 1 ? "country matches" : "countries match"}
             </span>
