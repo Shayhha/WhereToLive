@@ -13,7 +13,7 @@ import psycopg
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from . import catalog, db
 
@@ -21,6 +21,16 @@ app = FastAPI(title="WhereToLive", description="Rank and compare countries and c
 
 Importance = Annotated[int, Field(ge=0, le=5)]
 Year = Annotated[int, Query(ge=1990, le=2024)]
+# A country code is exactly 3 letters. The database column is char(3), which would quietly cut
+# "ISRAEL" to "ISR", so a longer code is refused here instead.
+Iso3 = Annotated[str, StringConstraints(pattern="^[A-Za-z]{3}$", to_upper=True)]
+
+
+def known(*codes):
+    """Refuse a country code that is not in the database, instead of answering with no rows."""
+    unknown = sorted(set(codes) - {row["iso3"] for row in db.run("countries")})
+    if unknown:
+        raise HTTPException(404, f"No country with the code {', '.join(unknown)}")
 
 
 @app.exception_handler(psycopg.OperationalError)
@@ -112,36 +122,44 @@ def search(
 @app.get("/api/cities")
 def cities(
     max_rent: float | None = None,
-    iso3: str | None = None,
+    iso3: Annotated[Iso3 | None, Query()] = None,
     only_enough_data: bool = False,
     name: Annotated[str | None, Query(max_length=60)] = None,
 ):
     """Cities by rent, with what is left of a salary, and the city a borough belongs to."""
-    parameters = {"max_rent": max_rent, "iso3": iso3.upper() if iso3 else None,
+    if iso3:
+        known(iso3)
+    parameters = {"max_rent": max_rent, "iso3": iso3,
                   "only_enough_data": only_enough_data, "name": name.strip() or None if name else None}
     return db.run("cities", parameters)
 
 
 @app.get("/api/compare")
-def compare(countries: Annotated[list[str], Query(min_length=2, max_length=4)], year: Year = 2022):
+def compare(countries: Annotated[list[Iso3], Query(min_length=2, max_length=4)], year: Year = 2022):
     """2 to 4 countries side by side with their region's average, and their typical weather."""
-    parameters = {"countries": [iso3.upper() for iso3 in countries], "year": year}
+    countries = list(dict.fromkeys(countries))  # the same country twice counts once
+    if len(countries) < 2:
+        raise HTTPException(422, "Choose at least 2 different countries.")
+    known(*countries)
+    parameters = {"countries": countries, "year": year}
     return {"indicators": db.run("compare", parameters), "climate": db.run("compare_climate", parameters)}
 
 
 @app.get("/api/trends")
-def trends(iso3: str, indicator: str):
+def trends(iso3: Annotated[Iso3, Query()], indicator: str):
     """One indicator of a country over the years, its region's average, and the region's leader."""
     if indicator not in catalog.INDICATORS:
         raise HTTPException(422, f"Unknown indicator: {indicator}")
-    parameters = {"iso3": iso3.upper(), "indicator": indicator}
+    known(iso3)
+    parameters = {"iso3": iso3, "indicator": indicator}
     return {"years": db.run("trends", parameters), "leaders": db.run("region_leader", parameters)}
 
 
 @app.get("/api/similar")
-def similar(iso3: str, year: Year = 2022):
+def similar(iso3: Annotated[Iso3, Query()], year: Year = 2022):
     """The 5 countries most like this one in a year."""
-    return db.run("similar", {"iso3": iso3.upper(), "year": year})
+    known(iso3)
+    return db.run("similar", {"iso3": iso3, "year": year})
 
 
 # The built frontend (npm run build) is served from the same address, so the demo needs one command.

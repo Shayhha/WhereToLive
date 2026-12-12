@@ -82,3 +82,34 @@ def test_trends_with_the_region_leader():
 def test_similar_countries():
     rows = client.get("/api/similar", params={"iso3": "ISR", "year": 2022}).json()
     assert len(rows) == 5 and "ISR" not in {row["iso3"] for row in rows}
+
+
+@pytest.mark.parametrize(
+    "path, params",
+    [
+        ("/api/cities", {"iso3": "XYZ"}),
+        ("/api/trends", {"iso3": "XYZ", "indicator": "happiness"}),
+        ("/api/similar", {"iso3": "XYZ"}),
+        ("/api/compare", {"countries": ["ISR", "XYZ"]}),
+    ],
+)
+def test_an_unknown_country_is_refused(path, params):
+    response = client.get(path, params=params)
+    assert response.status_code == 404 and "XYZ" in response.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    "path, params",
+    [
+        ("/api/cities", {"iso3": "ISRAEL"}),  # char(3) would cut it to ISR and answer for Israel
+        ("/api/trends", {"iso3": "IS", "indicator": "happiness"}),
+        ("/api/similar", {"iso3": "I5R"}),
+        ("/api/compare", {"countries": ["ISR", "PORTUGAL"]}),
+    ],
+)
+def test_a_code_that_is_not_three_letters_is_refused(path, params):
+    assert client.get(path, params=params).status_code == 422
+
+
+def test_compare_needs_two_different_countries():
+    assert client.get("/api/compare", params={"countries": ["ISR", "isr"]}).status_code == 422

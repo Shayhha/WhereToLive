@@ -138,7 +138,7 @@ Of the 294,856 values, 288,061 are original, 450 are repaired and 6,345 are esti
 
 We ran the schema from the spec in a temporary PostgreSQL 18 with all the trial data. All 103,791 rows loaded, and the database rejected all eight bad changes we tried: a duplicate country-year, an unknown country, a negative GDP, month 13, a duplicate city, a rent of 0, a survey answer without a happiness score, and deleting a region in use. `tests/test_constraints.py` now tries these changes, a year that cannot be real, and the update and delete rules against the loaded database, and undoes each one.
 
-On the final database, indexes cut the climate search from 7.9 to 2.9 ms, similar countries from 2.1 to 1.1 ms, and a search for low rents from 0.93 to 0.60 ms. Details are in [spec section 6](spec.md#6-indexes).
+On the final database, indexes cut the climate search from 2.7 to 1.3 ms, similar countries from 2.1 to 1.2 ms, and a search for low rents from 1.1 to 0.75 ms (`python sql/index_timing.py`). Details are in [spec section 6](spec.md#6-indexes).
 
 ## 4. Components to build
 

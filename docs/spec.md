@@ -3,7 +3,7 @@
 **Status:** draft for review by both team members. Downloading, cleaning, loading the database and the SQL queries work; the application is not built yet. See also the [design proposal](design.md).
 **Last updated:** 2026-12-10
 
-The cleaning numbers come from `python etl/clean.py` and `python etl/validate.py`. Comparisons with methods we did not choose, the life expectancy check in 4.3, the selection bias figures in 4.6, the climate check in 4.7 and the index timings come from earlier trial runs on the same files.
+The cleaning numbers come from `python etl/clean.py` and `python etl/validate.py`. Comparisons with methods we did not choose, the life expectancy check in 4.3, the selection bias figures in 4.6, and the climate check in 4.7 come from earlier trial runs on the same files. The index timings come from `python sql/index_timing.py`.
 
 ## 1. What we are building
 
@@ -613,27 +613,52 @@ Enrolment has no upper limit, since gross rates can pass 100%. A ticket may cost
 
 ## 6. Indexes
 
+An index lets PostgreSQL find rows without reading the whole table. Every table has the indexes PostgreSQL makes by itself for its primary key and its `UNIQUE` constraints. We added three more in [sql/schema.sql](../sql/schema.sql):
+
 ```sql
 CREATE INDEX idx_countryyear_year   ON CountryYear(year);
 CREATE INDEX idx_climate_month_year ON Climate(month, year);
 CREATE INDEX idx_city_rent          ON City(rent_center);
 ```
 
-The primary keys of `CountryYear` and `Climate` start with `iso3`, so they suit questions about one country. The indexes serve questions about all countries or cities at one time. Measured on the final database with the queries of the application, median of 25 runs:
+**Why these three.** The keys of `CountryYear` and `Climate` start with `iso3`, so they help with questions about one country. Ranking and searching ask about all countries in one year or one month, and the cities screen asks for rents below a limit. The three indexes serve those questions.
 
-| Query | Without | With | Index used |
+**Every index in the database:**
+
+| Table | Index | Columns | Made by | Serves |
+|---|---|---|---|---|
+| Region | `region_pkey` | region_id | the primary key | joins from `Country` |
+| Region | `region_name_key` | name | `UNIQUE` | keeps names unique |
+| Country | `country_pkey` | iso3 | the primary key | joins from every other table |
+| Country | `country_name_key` | name | `UNIQUE` | keeps names unique |
+| CountryYear | `countryyear_pkey` | iso3, year | the primary key | one country over the years (Trends) |
+| CountryYear | **`idx_countryyear_year`** | year | **us** | all countries in one year (Rank, Search, Similar) |
+| Climate | `climate_pkey` | iso3, year, month | the primary key | the weather of chosen countries (Compare) |
+| Climate | **`idx_climate_month_year`** | month, year | **us** | one month in all countries (Search) |
+| City | `city_pkey` | city_id | the primary key | the city a borough belongs to |
+| City | `city_iso3_name_key` | iso3, name | `UNIQUE` | the cities of one country |
+| City | `city_geonames_id_key` | geonames_id | `UNIQUE` | keeps GeoNames ids unique |
+| City | **`idx_city_rent`** | rent_center | **us** | cities below a maximum rent |
+
+**What they do.** We ran each query of the application with `EXPLAIN ANALYZE`, with and without our three indexes, and took the median of 25 runs. Anyone can repeat it with `python sql/index_timing.py`, which drops the indexes inside a transaction and rolls it back, so the database does not change.
+
+| Query | Without our indexes | With them | Indexes the plan reads |
 |---|---|---|---|
-| Countries with a mild, dry January over 10 years | 7.9 ms | **2.9 ms** | `Climate(month, year)` |
-| Similar countries in one year\* | 1.0 ms | **0.64 ms** | `CountryYear(year)` |
-| Rank countries on 6 indicators for one year\* | 21 ms | **17 ms** | `CountryYear(year)` |
-| Cities with rent up to $150 | 0.93 ms | **0.60 ms** | `City(rent_center)` |
-| Cities with rent up to $800 | 1.0 ms | 1.0 ms | none |
+| Countries with a mild, dry January over 10 years | 2.7 ms | **1.3 ms** | `idx_climate_month_year`, `idx_countryyear_year` |
+| Countries that cannot be ranked | 11.4 ms | **3.4 ms** | `idx_countryyear_year` |
+| Similar countries in one year | 2.1 ms | **1.2 ms** | `idx_countryyear_year` |
+| Rank countries on 6 indicators for one year | 64 ms | **56 ms** | `idx_countryyear_year` |
+| Cities with rent up to $150 | 1.1 ms | **0.75 ms** | `idx_city_rent` |
+| Cities with rent up to $800 | 3.1 ms | 3.1 ms | none of ours |
+| Weather of 2 countries over 10 years | 0.26 ms | 0.26 ms | `climate_pkey` |
+| A country against its region over the years | 1.9 ms | 1.9 ms | `countryyear_pkey` |
 
-\* Measured again, on another computer, after these two queries were rewritten with SQL from the course (section 7.6). Times differ between computers, so compare the two columns of a row, not one row with another.
+Times differ between computers, so compare the two columns of a row, not one row with another.
 
-- **`Climate` gains the most**, because it is the largest table.
-- **The ranking gains little.** Finding the rows of one year is a small part of its work; most time goes to comparing every ranked country with every other on each indicator. The window functions we used first took 3.7 ms on the same computer. We accept 17 ms to use only SQL from the course.
+- **`Climate` and `CountryYear` gain the most.** They are the largest tables, and these queries read one year or one month of them.
+- **The ranking gains little.** Finding the rows of one year is a small part of its work. Most of the time goes to comparing every ranked country with every other, to find its place on each indicator. With window functions this was much faster, but we use only SQL from the course.
 - **The rent index helps only for low limits.** $800 covers most cities, so reading the whole table is as fast, and PostgreSQL correctly ignores the index.
+- **The last two queries need no index of ours.** They ask about chosen countries, and the primary keys, which start with `iso3`, already serve them.
 - **No index on `Country(region_id)`.** In an earlier test PostgreSQL ignored it, because the table has only 217 rows.
 
 **A type mismatch can disable an index.** Our first version of `compare_climate.sql` compared `iso3`, which is `CHAR(3)`, with a list of `TEXT`. PostgreSQL then could not use the primary key of `Climate`. Casting the list to `CHAR(3)` took the query from 5.9 to 0.26 ms.

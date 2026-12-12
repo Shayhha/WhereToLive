@@ -13,6 +13,7 @@ WhereToLive helps decide where to live. It brings nine public datasets about cou
 - [docs/cleaning_rules.md](docs/cleaning_rules.md): every cleaning rule, why we chose it and where the code is
 - [docs/report.md](docs/report.md): the course report, updated after each step
 - [sql/schema.sql](sql/schema.sql): the 5 tables, their constraints and indexes, and one view
+- [sql/index_timing.py](sql/index_timing.py): measures each query with and without the indexes
 - [sql/queries](sql/queries): the SQL behind every screen. Calculations use only SQL from the course.
 - [docs/archive/project_ideas.md](docs/archive/project_ideas.md): the four ideas we compared before choosing this one
 
